@@ -1,0 +1,51 @@
+product_id,supplier_id,department,category,currency,payment_count,monthly_amount,annualized_amount,pair_id
+SUB-001,REC-SUP-001,Finance,Subscription - Analytics,INR,12,32817,393804,PAIR-001
+SUB-002,REC-SUP-002,Finance,Subscription - Analytics,INR,12,11843,142116,PAIR-001
+SUB-003,REC-SUP-003,Sales,Subscription - CRM,INR,12,46983,563796,PAIR-002
+SUB-004,REC-SUP-004,Sales,Subscription - CRM,INR,12,9221,110652,PAIR-002
+SUB-005,REC-SUP-005,Operations,Subscription - Cloud Storage,INR,12,20366,244392,PAIR-003
+SUB-006,REC-SUP-006,Operations,Subscription - Cloud Storage,INR,12,9967,119604,PAIR-003
+SUB-007,REC-SUP-007,IT,Subscription - Project Management,INR,12,37199,446388,PAIR-004
+SUB-008,REC-SUP-008,IT,Subscription - Project Management,INR,12,5353,64236,PAIR-004
+SUB-009,REC-SUP-009,HR,Subscription - Communication,INR,12,19740,236880,PAIR-005
+SUB-010,REC-SUP-010,HR,Subscription - Communication,INR,12,12934,155208,PAIR-005
+SUB-011,REC-SUP-011,Finance,Subscription - Accounting,INR,12,15723,188676,PAIR-006
+SUB-012,REC-SUP-012,Finance,Subscription - Accounting,INR,12,6881,82572,PAIR-006
+SUB-013,REC-SUP-013,Sales,Subscription - Cybersecurity,INR,12,33602,403224,PAIR-007
+SUB-014,REC-SUP-014,Sales,Subscription - Cybersecurity,INR,12,6928,83136,PAIR-007
+SUB-015,REC-SUP-015,Operations,Subscription - HR Management,INR,12,35384,424608,PAIR-008
+SUB-016,REC-SUP-016,Operations,Subscription - HR Management,INR,12,5585,67020,PAIR-008
+SUB-017,REC-SUP-017,IT,Subscription - Document Management,INR,12,19366,232392,PAIR-009
+SUB-018,REC-SUP-018,IT,Subscription - Document Management,INR,12,7212,86544,PAIR-009
+SUB-019,REC-SUP-019,HR,Subscription - Customer Support,INR,12,32798,393576,PAIR-010
+SUB-020,REC-SUP-020,HR,Subscription - Customer Support,INR,12,7525,90300,PAIR-010
+SUB-021,REC-SUP-021,Sales,Subscription - Unique Service 21,INR,12,28789,345468,
+SUB-022,REC-SUP-022,IT,Subscription - Unique Service 22,INR,12,3456,41472,
+SUB-023,REC-SUP-023,HR,Subscription - Unique Service 23,INR,12,14373,172476,
+SUB-024,REC-SUP-024,Sales,Subscription - Unique Service 24,INR,12,23952,287424,
+SUB-025,REC-SUP-025,Finance,Subscription - Unique Service 25,INR,12,2054,24648,
+SUB-026,REC-SUP-026,Sales,Subscription - Unique Service 26,INR,12,11507,138084,
+SUB-027,REC-SUP-027,Operations,Subscription - Unique Service 27,INR,12,12683,152196,
+SUB-028,REC-SUP-028,Operations,Subscription - Unique Service 28,INR,12,4072,48864,
+SUB-029,REC-SUP-029,IT,Subscription - Unique Service 29,INR,12,3943,47316,
+SUB-030,REC-SUP-030,Finance,Subscription - Unique Service 30,INR,12,25614,307368,
+SUB-031,REC-SUP-031,Operations,Subscription - Unique Service 31,INR,12,11387,136644,
+SUB-032,REC-SUP-032,IT,Subscription - Unique Service 32,INR,12,23910,286920,
+SUB-033,REC-SUP-033,HR,Subscription - Unique Service 33,INR,12,22650,271800,
+SUB-034,REC-SUP-034,HR,Subscription - Unique Service 34,INR,12,29431,353172,
+SUB-035,REC-SUP-035,HR,Subscription - Unique Service 35,INR,12,27550,330600,
+SUB-036,REC-SUP-036,Operations,Subscription - Unique Service 36,INR,12,20436,245232,
+SUB-037,REC-SUP-037,Finance,Subscription - Unique Service 37,INR,12,17144,205728,
+SUB-038,REC-SUP-038,Operations,Subscription - Unique Service 38,INR,12,7870,94440,
+SUB-039,REC-SUP-039,Operations,Subscription - Unique Service 39,INR,12,6110,73320,
+SUB-040,REC-SUP-040,Finance,Subscription - Unique Service 40,INR,12,9181,110172,
+SUB-041,REC-SUP-041,IT,Subscription - Unique Service 41,INR,12,24315,291780,
+SUB-042,REC-SUP-042,HR,Subscription - Unique Service 42,INR,12,14894,178728,
+SUB-043,REC-SUP-043,Operations,Subscription - Unique Service 43,INR,12,7878,94536,
+SUB-044,REC-SUP-044,IT,Subscription - Unique Service 44,INR,12,13620,163440,
+SUB-045,REC-SUP-045,IT,Subscription - Unique Service 45,INR,12,5700,68400,
+SUB-046,REC-SUP-046,HR,Subscription - Unique Service 46,INR,12,15924,191088,
+SUB-047,REC-SUP-047,HR,Subscription - Unique Service 47,INR,12,3830,45960,
+SUB-048,REC-SUP-048,HR,Subscription - Unique Service 48,INR,12,13596,163152,
+SUB-049,REC-SUP-049,Finance,Subscription - Unique Service 49,INR,12,29918,359016,
+SUB-050,REC-SUP-050,HR,Subscription - Unique Service 50,INR,12,21068,252816,

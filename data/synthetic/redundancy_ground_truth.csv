@@ -1,0 +1,11 @@
+pair_id,department,category,subscription_a,subscription_b,currency,combined_monthly_cost,lower_cost_annualized
+PAIR-001,Finance,Subscription - Analytics,SUB-001,SUB-002,INR,44660,142116
+PAIR-002,Sales,Subscription - CRM,SUB-003,SUB-004,INR,56204,110652
+PAIR-003,Operations,Subscription - Cloud Storage,SUB-005,SUB-006,INR,30333,119604
+PAIR-004,IT,Subscription - Project Management,SUB-007,SUB-008,INR,42552,64236
+PAIR-005,HR,Subscription - Communication,SUB-009,SUB-010,INR,32674,155208
+PAIR-006,Finance,Subscription - Accounting,SUB-011,SUB-012,INR,22604,82572
+PAIR-007,Sales,Subscription - Cybersecurity,SUB-013,SUB-014,INR,40530,83136
+PAIR-008,Operations,Subscription - HR Management,SUB-015,SUB-016,INR,40969,67020
+PAIR-009,IT,Subscription - Document Management,SUB-017,SUB-018,INR,26578,86544
+PAIR-010,HR,Subscription - Customer Support,SUB-019,SUB-020,INR,40323,90300
