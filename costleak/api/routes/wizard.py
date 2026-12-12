@@ -11,6 +11,7 @@ import polars as pl
 from fastapi import UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 
+from costleak.ingestion.adaptive import profile, hints
 from costleak.core.schema import REQUIRED_COLUMNS
 from costleak.dashboard.services.analysis import DashboardAnalysisService
 from costleak.dashboard.services import uploads
@@ -110,8 +111,9 @@ def mapped(frame, mapping, order):
 
 def install(router, lock, sessions, overview):
     @router.post("/import/{action}")
-    def import_file(action: Literal["preview","validate","analyze"],
+    def import_file(action: Literal["preview","validate","analyze","profile"],
                     file: UploadFile = File(...), mapping: str = Form("{}"),
+                    reference: str = Form(""), date_field: str = Form(""),
                     date_order: Literal["auto","DMY","MDY"] = "auto"):
         acquired = False
         try:
@@ -122,21 +124,29 @@ def install(router, lock, sessions, overview):
             acquired = lock.acquire(blocking=False)
             if not acquired:
                 raise HTTPException(409, detail="Another import is running. Try again shortly.")
-            content = file.file.read(uploads.MAX_UPLOAD_BYTES+1)
+            limit = uploads.MAX_UPLOAD_BYTES
+            if suffix==".csv" and action in ("preview","profile"):
+                limit=64*1024*1024
+            content = file.file.read(limit+1)
             if not content:
                 reject("The file is empty.")
-            if len(content) > uploads.MAX_UPLOAD_BYTES:
-                raise HTTPException(413, detail="Maximum upload size is 25 MB.")
+            if len(content) > limit:
+                raise HTTPException(413, detail=f"Maximum size for this operation is {limit//1048576} MiB.")
             with TemporaryDirectory(prefix="costleak-preview-") as folder:
                 path = Path(folder)/("transactions"+suffix)
                 path.write_bytes(content)
                 try:
                     frame = read_frame(path, action=="preview")
+                    if action == "profile":
+                        if any(x and x not in frame.columns for x in (reference,date_field)) or (reference and reference==date_field):
+                            reject("Choose distinct source columns for reference and date.")
+                        report=profile(frame.columns,frame.iter_rows(),reference or None,date_field or None)
+                        return JSONResponse(report,headers={"Cache-Control":"no-store"})
                     suggested = suggestions(frame.columns)
                     if action=="preview":
                         return JSONResponse({
                             "columns": frame.columns, "required": list(REQUIRED_COLUMNS),
-                            "suggested": suggested,
+                            "suggested": suggested, "hints":hints(frame.columns,suggested),
                             "rows": [[None if x is None else str(x)[:120] for x in row]
                                      for row in frame.head(5).iter_rows()],
                         }, headers={"Cache-Control":"no-store"})
