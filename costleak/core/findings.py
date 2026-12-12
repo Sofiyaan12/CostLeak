@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import cached_property
 from decimal import Decimal
 from enum import Enum
 import hashlib
@@ -192,7 +193,7 @@ class Finding:
 
             raise ValueError("Invalid review status.")
 
-    @property
+    @cached_property
     def finding_id(self) -> str:
 
         return generate_finding_id(

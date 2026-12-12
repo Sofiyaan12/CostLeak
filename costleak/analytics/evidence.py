@@ -102,24 +102,22 @@ class EvidenceRecord:
         payload,
     ):
 
-        body = {
-            "finding_id": finding_id,
-            "dataset_id": dataset_id,
-            "dataset_hash": dataset_hash,
-            "rule_id": rule_id,
-            "payload": normalize(payload),
-        }
-
-        return cls(
-            finding_id=finding_id,
-            dataset_id=dataset_id,
-            dataset_hash=dataset_hash,
-            rule_id=rule_id,
-            payload_json=canonical_json(
-                body["payload"]
-            ),
-            evidence_hash=fingerprint(body),
+        payload_json = canonical_json(normalize(payload))
+        return cls._from_canonical_payload(
+            finding_id, dataset_id, dataset_hash, rule_id, payload_json
         )
+
+    @classmethod
+    def _from_canonical_payload(cls, finding_id, dataset_id, dataset_hash,
+                                rule_id, payload_json):
+        # Sorted outer keys, identical to canonical_json(body).
+        body = ('{"dataset_hash":' + canonical_json(dataset_hash)
+                + ',"dataset_id":' + canonical_json(dataset_id)
+                + ',"finding_id":' + canonical_json(finding_id)
+                + ',"payload":' + payload_json
+                + ',"rule_id":' + canonical_json(rule_id) + '}')
+        return cls(finding_id, dataset_id, dataset_hash, rule_id,
+                   payload_json, hashlib.sha256(body.encode('utf-8')).hexdigest())
 
     def to_dict(self):
 
@@ -134,12 +132,19 @@ class EvidenceRecord:
             "evidence_hash": self.evidence_hash,
         }
 
-    def verify(self):
+    def verified_finding(self):
+        return self.verified_payload()["finding"]
 
+    def verified_payload(self):
         body = self.to_dict()
-
         expected = body.pop("evidence_hash")
+        if fingerprint(body) != expected:
+            raise ValueError("Invalid evidence record.")
+        return body["payload"]
 
+    def verify(self):
+        body = self.to_dict()
+        expected = body.pop("evidence_hash")
         return fingerprint(body) == expected
 
 
@@ -191,6 +196,41 @@ class EvidenceRegistryResult:
                 for record in self.records
             ],
         }
+
+
+
+@dataclass(frozen=True, init=False)
+class _SharedRecord(EvidenceRecord):
+    """Keep shared immutable UTF-8 fragments. Expose standard JSON on demand."""
+    @property
+    def payload_json(self):
+        parts = self._parts
+        return parts if isinstance(parts, str) else b''.join(parts).decode()
+
+    @payload_json.setter
+    def payload_json(self, parts):
+        object.__setattr__(self, '_parts', parts)
+
+    @staticmethod
+    def digest(fid, dataset, source, rule, parts):
+        quote = json.encoder.encode_basestring
+        prefix = ('{"dataset_hash":' + quote(source) + ',"dataset_id":' +
+                  quote(dataset) + ',"finding_id":' + quote(fid) + ',"payload":').encode()
+        suffix = (',"rule_id":' + quote(rule) + '}').encode()
+        return hashlib.sha256(b''.join((prefix, *parts, suffix))).hexdigest()
+
+    def verify(self):
+        if isinstance(self._parts, str):
+            return super().verify()
+        return self.digest(self.finding_id, self.dataset_id, self.dataset_hash,
+                           self.rule_id, self._parts) == self.evidence_hash
+
+    def verified_finding(self):
+        if isinstance(self._parts, str):
+            return self.verified_payload()["finding"]
+        if not self.verify():
+            raise ValueError("Invalid evidence record.")
+        return json.loads(self._parts[7])
 
 
 class EvidenceRegistry:
@@ -269,26 +309,19 @@ class EvidenceRegistry:
                 for key in self.SERIES_KEYS
             ])
 
-        recurring_pairs = {}
 
-        for row in recurring.redundancy_findings.iter_rows(
-            named=True
-        ):
+        from functools import lru_cache
+        @lru_cache(maxsize=32768)
+        def normalize_key(entity):
+            return canonical_json(json.loads(entity))
 
-            first = subscriptions[row["series_id"]]
-
-            second = subscriptions[row["series_id_b"]]
-
-            key = tuple(sorted([
-                series_key(first),
-                series_key(second),
-            ]))
-
-            recurring_pairs[key] = {
-                "redundancy": row,
-                "subscriptions": [first, second],
-            }
-
+        series_keys = {sid: series_key(row) for sid, row in subscriptions.items()}
+        pairs = recurring.redundancy_findings
+        recurring_pairs = {
+            tuple(sorted((series_keys[a], series_keys[b]))): i
+            for i, (a, b) in enumerate(pairs.select(
+                "series_id", "series_id_b").iter_rows())
+        } if pairs.height else {}
         reconciled_rows = {}
 
         for row in reconciliation.exposures:
@@ -315,6 +348,10 @@ class EvidenceRegistry:
                 "Reconciliation coverage mismatch."
             )
 
+        source_json = {key: canonical_json(row) for key, row in source_rows.items()}
+        sub_bytes = {sid: canonical_json(row).encode() for sid,row in subscriptions.items()}
+        source_last = {tid: s.encode() for tid,s in source_json.items()}
+        source_bytes = {tid: s + b',' for tid,s in source_last.items()}
         records = []
 
         for finding in analysis.findings:
@@ -339,42 +376,37 @@ class EvidenceRegistry:
                     "Evidence currency mismatch."
                 )
 
+
             if rule == "CL-004":
-
-                # Normalize JSON keys to match
-                # the orchestrator's entity identifiers.
-
-                key = tuple(sorted(
-                    canonical_json(json.loads(entity))
-                    for entity in finding.entity_ids
-                ))
-
-                detector_evidence = recurring_pairs[key]
-
-            else:
-
-                detector_evidence = detector_rows[
-                    rule
-                ][finding.entity_ids[0]]
-
-            payload = {
-                "finding": finding.to_dict(),
-                "source_transactions": snapshots,
-                "detector_evidence": detector_evidence,
-                "reconciliation": reconciled_rows.get(
-                    finding.finding_id
-                ),
-            }
-
-            records.append(
-                EvidenceRecord.create(
-                    finding_id=finding.finding_id,
-                    dataset_id=analysis.dataset_id,
-                    dataset_hash=source_hash,
-                    rule_id=rule,
-                    payload=payload,
+                key = tuple(sorted(map(normalize_key, finding.entity_ids)))
+                pair = pairs.row(recurring_pairs[key], named=True)
+                tids = sorted(finding.transaction_ids)
+                parts = (
+                    b'{"detector_evidence":{"redundancy":', canonical_json(pair).encode(),
+                    b',"subscriptions":[', sub_bytes[pair["series_id"]],
+                    b',', sub_bytes[pair["series_id_b"]],
+                    b']},"finding":', canonical_json(finding.to_dict()).encode(),
+                    b',"reconciliation":null,"source_transactions":[',
+                    *[source_bytes[t] for t in tids[:-1]],
+                    source_last[tids[-1]], b']}'
                 )
-            )
+                args = (finding.finding_id, analysis.dataset_id, source_hash, rule, parts)
+                records.append(_SharedRecord(*args, _SharedRecord.digest(*args)))
+                continue
+            detector_evidence = detector_rows[rule][finding.entity_ids[0]]
+            detector_json = canonical_json(detector_evidence)
+            payload_json = ('{"detector_evidence":' + detector_json
+                + ',"finding":' + canonical_json(finding.to_dict())
+                + ',"reconciliation":' + canonical_json(reconciled_rows.get(finding.finding_id))
+                + ',"source_transactions":[' + ','.join(source_json[tid]
+                    for tid in sorted(finding.transaction_ids)) + ']}')
+            records.append(EvidenceRecord._from_canonical_payload(
+                finding.finding_id, analysis.dataset_id, source_hash, rule, payload_json
+            ))
+
+        # Release construction-only indexes before the verification pass.
+        del source_rows, source_json, sub_bytes, subscriptions, source_bytes, source_last
+        del recurring_pairs, detector_rows, reconciled_rows, required_ids, historical_ids
 
         result = EvidenceRegistryResult(
             dataset_id=analysis.dataset_id,

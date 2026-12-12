@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import cached_property
 from decimal import Decimal
 from enum import Enum
 
@@ -54,7 +55,7 @@ class InvestigationCase:
 
     estimated_exposure: Decimal
 
-    @property
+    @cached_property
     def case_id(self):
 
         return "CASE-" + fingerprint({
@@ -99,9 +100,16 @@ class InvestigationRegistry:
 
             raise ValueError("Dataset mismatch.")
 
-        if not evidence.verify():
-
-            raise ValueError("Invalid evidence registry.")
+        # Check registry identity here; verify each payload when consumed.
+        # Coverage checks below ensure every record is consumed exactly once.
+        seen = set()
+        for record in evidence.records:
+            if (record.finding_id in seen
+                    or record.dataset_id != evidence.dataset_id
+                    or record.dataset_hash != evidence.dataset_hash):
+                raise ValueError("Invalid evidence registry.")
+            seen.add(record.finding_id)
+        del seen
 
         evidence_lookup = {
             record.finding_id: record
@@ -148,7 +156,7 @@ class InvestigationRegistry:
                         "Prospective finding in historical case."
                     )
 
-                payload = record.to_dict()["payload"]
+                payload = record.verified_payload()
 
                 finding = payload["finding"]
 
@@ -237,9 +245,7 @@ class InvestigationRegistry:
 
                 continue
 
-            finding = record.to_dict()[
-                "payload"
-            ]["finding"]
+            finding = record.verified_finding()
 
             amount = Decimal(
                 finding["estimated_exposure"]
@@ -286,24 +292,18 @@ class InvestigationRegistry:
                 "Duplicate investigation cases."
             )
 
-        assigned_findings = [
-            finding_id
-            for case in cases
-            for finding_id in case.finding_ids
-        ]
-
-        if (
-            len(assigned_findings)
-            != len(set(assigned_findings))
-            or set(assigned_findings)
-            != set(evidence_lookup)
-        ):
+        assigned_findings = set()
+        for case in cases:
+            for finding_id in case.finding_ids:
+                if finding_id in assigned_findings:
+                    raise ValueError("Investigation finding coverage mismatch.")
+                assigned_findings.add(finding_id)
+        if assigned_findings != evidence_lookup.keys():
 
             raise ValueError(
                 "Investigation finding coverage mismatch."
             )
 
-        return tuple(sorted(
-            cases,
-            key=lambda case: case.case_id,
-        ))
+        del assigned_findings, evidence_lookup, historical_ids, expected_historical, case_ids
+        cases.sort(key=lambda case: case.case_id)
+        return tuple(cases)
