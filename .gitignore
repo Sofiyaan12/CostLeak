@@ -16,3 +16,16 @@ reports/
 *.sqlite3-shm
 *.db-wal
 *.db-shm
+
+# Distribution artifacts
+/build/
+/dist/
+*.egg-info/
+
+# Private configuration
+.env.*
+!.env.example
+*.pem
+*.key
+.pypirc
+.streamlit/secrets.toml

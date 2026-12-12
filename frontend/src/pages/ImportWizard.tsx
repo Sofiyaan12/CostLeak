@@ -12,10 +12,11 @@ type Preview = {columns:string[], required:string[], suggested:Mapping, hints?:R
 export type Report = {
   examples?:{first:number,second:number,count:number}[]
   insights?: {
-    rules:{title:string,reason:string}[], needs?:string[], included:number,
+    screening?:{title:string,eligible:boolean,count:number,examples:{row:number,group:string,observed:string,baseline:string}[]}[],
+    undated?:boolean, rules:{title:string,reason:string}[], needs?:string[], included:number,
     excluded:Record<string,number>,other_codes:number,
     totals:{code:string,rows:number,net:string,nonpositive:number,blank:number,
-      frequent?:string[][],vendors:string[][],months:string[][]}[]
+      products?:string[][],bands?:string[][],frequent?:string[][],vendors:string[][],months:string[][]}[]
   }
   rows:number, distinct:number, groups:number, extra:number,
   missing:{column:string,count:number,sample:number[]}[],
@@ -145,12 +146,12 @@ export default function ImportWizard({busy,onBusy}:Props) {
       form.append('file',input)
       if(action==='profile') {
         form.append('mapping',JSON.stringify(mapping))
-        form.append('value_field',extra.amount)
-        form.append('vendor_field',extra.vendor)
-        form.append('currency_field',extra.currency)
-        form.append('unit',extra.currency?'':unit)
+        form.append('value_field',extra.amount || mapping.total_amount || '')
+        form.append('vendor_field',extra.vendor || mapping.supplier_name || mapping.supplier_id || '')
+        form.append('currency_field',extra.currency || mapping.currency || '')
+        form.append('unit',(extra.currency || mapping.currency)?'':unit)
         form.append('reference',reference)
-        form.append('date_field',dateField)
+        form.append('date_field',dateField || mapping.payment_date || '')
       } else if(action!=='preview') form.append('mapping',JSON.stringify(mapping))
       const response = await fetch('/api/v1/analysis/import/'+action+'?date_order='+order,{
         method:'POST',body:form,
@@ -170,14 +171,15 @@ export default function ImportWizard({busy,onBusy}:Props) {
         setUnit('')
         setNotice('')
         setExtra({
-          vendor:data.suggested.supplier_name || unique(/^(vendor|supplier|payee|merchant)([ _.-]+name)?$/i),
-          amount:data.suggested.total_amount || unique(/^(amount|amount paid|paid amount|total amount|payment amount|net amount)$/i),
+          vendor:data.suggested.supplier_name || data.suggested.supplier_id || unique(/^(vendor|supplier|payee|merchant)([ _.-]+name)?$/i),
+          amount:data.suggested.total_amount || unique(/^modified_amount$/i) || unique(/^(amount|amount paid|paid amount|total amount|payment amount|net amount)$/i),
           currency:data.suggested.currency || unique(/^(currency([ _.-]+code)?|ccy)$/i),
         })
         setFile(input)
       } else if(action==='profile') {
         setReviewKey(settings)
         setReport(body as Report)
+        if((body as Report).insights?.needs?.includes('date') && !(dateField || mapping.payment_date)) throw new Error('Outdated backend: restart CostLeak before analyzing undated data.')
         if(openAfter)activate(body as Report,input)
       } else if (action==='validate') {
         setSummary(body as Summary)
@@ -251,8 +253,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
         <button className="ci-primary" disabled={busy||!file||!!(unit&&!/^[A-Z]{3}$/.test(unit))} onClick={()=>{
           if(!file)return
           if(!large && remaining===0){void request('analyze',file);return}
-          if(reviewKey!==settings)void request('profile',file,true)
-          else activate(report,file)
+          void request('profile',file,true)
         }}>{busy?'Analyzing…':'Analyze dataset →'}</button>
       </div>
       {unit&&!/^[A-Z]{3}$/.test(unit) && <p>Enter a three-letter code or leave it blank.</p>}
@@ -273,7 +274,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
           <div key={key}><dt>{fieldName(key)}</dt><dd>{n.toLocaleString()}</dd></div>)}</dl>
         <p className="ci-muted">Mixed references contain both identical and differing rows.</p></div>}
       {stats && <>
-        <div className="ci-heading"><strong>Dated amounts</strong>
+        <div className="ci-heading"><strong>{stats.undated?'Undated amounts':'Dated amounts'}</strong>
           <p className="ci-muted">Source values include repeats, credits and all statuses. No conversion or payment verification. Exclusions count the first issue per row.</p></div>
         {stats.needs ? <p>To calculate totals, select {stats.needs.join(', ')} above or return to columns.</p> :
           <p>{stats.included.toLocaleString()} included {Object.entries(stats.excluded).map(([k,n])=>
@@ -329,16 +330,16 @@ export default function ImportWizard({busy,onBusy}:Props) {
           <input className="cl-control px-3" disabled={busy} placeholder="Optional · e.g. USD" maxLength={3}
             value={unit} onChange={e=>setUnit(e.target.value.toUpperCase())}/></label>}
       </div>
-      <p className="ci-muted">For dated totals, check the date and amount fields and confirm a currency column or one code for all rows. Leave currency empty for quality checks alone.</p>
+      <p className="ci-muted">For financial totals, check the amount field; dates are optional. Check and confirm a currency column or one code for all rows. Leave currency empty for quality checks alone.</p>
       <div className="ci-actions flex-wrap">
         <button disabled={busy} onClick={()=>template(true)}>Save matches</button>
         <button disabled={busy} onClick={()=>template(false)}>Load matches</button>
-        <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Review all rows</button>
+        <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Analyze available data</button>
       </div>
       <div role="status">{notice}
       </div>
       <div className="ci-muted">
-        <strong>Financial analysis · {large?'File exceeds 25 MiB':remaining?'More fields required':'Ready for validation'}</strong>
+        <strong>Advanced transaction mapping · {large?'File exceeds 25 MiB':remaining?'Optional additional fields':'Ready for validation'}</strong>
         <p>Duplicate payments, price comparisons, quantity anomalies and recurring expenses require the full transaction schema.</p>
         {remaining>0 && <p>Unmatched fields · {preview.required.filter(k=>!mapping[k]).map(fieldName).join(', ')}</p>}
       </div>
@@ -368,9 +369,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
           options={dateOptions} onChange={v=>{setOrder(v);setError('')}}/>
       </div>
       <div className="ci-actions">
-        <button className="ci-primary" disabled={busy||remaining!==0} onClick={()=>void request('validate',file)}>
-          {remaining ? remaining+' unmatched' : 'Validate all rows'} <ArrowRight size={16}/>
-        </button>
+        <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Continue to analysis <ArrowRight size={16}/></button>
       </div>
       </>}
     </>}

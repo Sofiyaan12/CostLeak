@@ -1,3 +1,9 @@
+# 0.8.0rc1 — Release candidate
+
+- Adaptive undated summaries and independent screening.
+- 505 passing tests in the last developer run.
+- Documented limitations and local launcher.
+
 # Changelog
 
 ## v0.2.0 - 2026-12-12

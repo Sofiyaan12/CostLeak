@@ -37,8 +37,10 @@ def summarize(frame, fields, code, order, mapping, required, large):
             reason += " · Full analysis limit is 25 MiB"
         rules.append(dict(title=title,reason=reason))
     result = dict(rules=rules, excluded={}, totals=[], included=0, other_codes=0)
+    from costleak.ingestion.universal_screen import screen
+    result["screening"] = screen(frame, mapping, fields, code)
     code = code.strip().upper()
-    needs = [key for key in ("amount","date") if not fields.get(key)]
+    needs = [key for key in ("amount",) if not fields.get(key)]
     if not fields.get("currency") and not re.fullmatch("[A-Z]{3}", code):
         needs.append("confirmed currency")
     if needs:
@@ -47,6 +49,9 @@ def summarize(frame, fields, code, order, mapping, required, large):
     excluded = Counter()
     totals, counts, nonpositive = Counter(), Counter(), Counter()
     vendors, months = defaultdict(Counter), defaultdict(Counter)
+    products, bands = defaultdict(Counter), defaultdict(Counter)
+    product_col = mapping.get("product_id") or mapping.get("product_name")
+    pi = columns.index(product_col) if product_col else None
     activity = {}
     blank = Counter()
 
@@ -60,8 +65,8 @@ def summarize(frame, fields, code, order, mapping, required, large):
             return "Unresolved date"
 
     for row in frame.iter_rows():
-        d = row[idx["date"]]
-        month = d.isoformat()[:7] if isinstance(d,date) else month_of(str(d).strip())
+        d = row[idx["date"]] if "date" in idx else None
+        month = (d.isoformat()[:7] if isinstance(d,date) else month_of(str(d).strip())) if "date" in idx else None
         if month in ("Year only","Unresolved date"):
             excluded[month]+=1
             continue
@@ -80,26 +85,32 @@ def summarize(frame, fields, code, order, mapping, required, large):
         except (MoneyFormatError,ValueError,ArithmeticError):
             excluded["Invalid or conflicting amount"]+=1
             continue
+        bands[cur]["Negative" if cents<0 else "Zero" if cents==0 else "Positive"]+=1
+        if pi is not None and row[pi] is not None and str(row[pi]).strip():
+            products[cur][str(row[pi]).strip()]+=cents
         totals[cur]+=cents
         counts[cur]+=1
         nonpositive[cur]+=int(cents<=0)
-        months[cur][month]+=cents
+        if month is not None:
+            months[cur][month]+=cents
         if "vendor" in idx:
             raw = row[idx["vendor"]]
             name = str(raw).strip() if raw is not None else ""
             if name:
                 vendors[cur][name]+=cents
-                if cents>0:
+                if cents>0 and month is not None:
                     key=(cur,name)
                     months_seen=activity.setdefault(key,set())
                     if len(months_seen)<3:
                         months_seen.add(month)
             else:
                 blank[cur]+=1
-    result.update(included=sum(counts.values()),excluded=dict(excluded),other_codes=max(0,len(counts)-20))
+    result.update(undated="date" not in idx, included=sum(counts.values()),excluded=dict(excluded),other_codes=max(0,len(counts)-20))
     for cur,_ in counts.most_common(20):
         result["totals"].append(dict(code=cur,rows=counts[cur],net=display(totals[cur]),
             nonpositive=nonpositive[cur],blank=blank[cur],
+            products=[[k[:160],display(v)] for k,v in products[cur].most_common(10)],
+            bands=[[k,str(bands[cur][k])] for k in ("Negative","Zero","Positive")],
             frequent=[[name[:160],display(value)] for name,value in
                 Counter({name:value for name,value in vendors[cur].items()
                          if len(activity.get((cur,name),()))>=3}).most_common(10)],
