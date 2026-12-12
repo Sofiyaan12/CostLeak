@@ -49,7 +49,7 @@ def percentage(value):
     return f"{Decimal(str(value)):.2f}%"
 
 
-def generate_executive_pdf(session, analysis_id, currency):
+def generate_executive_pdf(session, analysis_id, currency, persistent_cases=None):
     result = session["result"]
 
     kpis = serialize(result.financial.kpis)
@@ -73,7 +73,7 @@ def generate_executive_pdf(session, analysis_id, currency):
     ]
 
     cases = [
-        item for item in serialize(result.cases)
+        item for item in (persistent_cases if persistent_cases is not None else serialize(result.cases))
         if item["currency"] == currency
     ]
 
@@ -444,9 +444,9 @@ def generate_executive_pdf(session, analysis_id, currency):
     )
 
     paragraph(
-        "Recovery figures are from the current analysis case "
-        "snapshot. Persistent workflow and bank-ledger verification "
-        "are not yet connected.",
+        ("Recovery figures are simulated persistent demo records; no actual cash recovery is verified."
+         if persistent_cases is not None else
+         "Recovery figures are read-only analysis snapshots, not verified bank records."),
         "CLWarning",
     )
 

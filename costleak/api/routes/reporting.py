@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 
 from costleak.api.routes.analysis import get_session
 from costleak.reporting.executive import generate_executive_pdf
+from costleak.api.routes.workflows import workflow_cases
 
 router = APIRouter(
     prefix="/analysis",
@@ -41,10 +42,12 @@ def executive_report(
             detail="Currency not available in this analysis.",
         )
 
+    persistent_cases = workflow_cases(analysis_id)["items"] if session["is_demo"] else None
     content = generate_executive_pdf(
         session,
         analysis_id,
         currency,
+        persistent_cases=persistent_cases,
     )
 
     return Response(

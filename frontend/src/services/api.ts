@@ -72,6 +72,10 @@ function pagination(offset: number, limit: number) {
 }
 
 export const api = {
+  workflowCases: (id: string, signal?: AbortSignal) => request<CollectionResponse<FinancialRecord>>(analysisPath(id, 'workflow/cases'), { signal }),
+  inventory: (id: string, signal?: AbortSignal) => request<CollectionResponse<FinancialRecord>>(analysisPath(id, 'recurring-inventory'), { signal }),
+  audit: (id: string, signal?: AbortSignal) => request<{items: FinancialRecord[]; verified: boolean}>(analysisPath(id, 'workflow/audit'), { signal }),
+  workflowWrite: (id: string, caseId: string, action: 'review' | 'recovery', body: Record<string, string>) => request<FinancialRecord>(analysisPath(id, `workflow/cases/${encodeURIComponent(caseId)}/${action}`), { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) }),
   executiveReport: async (
     id: string,
     currency: string,

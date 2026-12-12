@@ -52,12 +52,12 @@ export function recordText(
   return typeof value === 'string' ? value : ''
 }
 
-export function useWorkspaceCases(id: string) {
+export function useWorkspaceCases(id: string, demo = false) {
   return useQuery({
-    queryKey: ['analysis', id, 'cases', 'all'],
+    queryKey: ['analysis', id, 'cases', 'all', demo],
     enabled: Boolean(id),
     queryFn: ({ signal }) =>
-      collect(
+      demo ? api.workflowCases(id, signal).then(result => result.items) : collect(
         offset => api.cases(id, offset, 50, signal),
         item => recordText(item, 'case_id'),
       ),
@@ -74,4 +74,11 @@ export function useWorkspaceEvidence(id: string) {
         item => recordText(item, 'finding_id'),
       ),
   })
+}
+
+export function useInventory(id: string) {
+  return useQuery({queryKey: ['analysis', id, 'inventory'], enabled: Boolean(id), queryFn: ({signal}) => api.inventory(id, signal)})
+}
+export function useWorkflowAudit(id: string, demo: boolean) {
+  return useQuery({queryKey: ['analysis', id, 'workflow-audit'], enabled: Boolean(id) && demo, queryFn: ({signal}) => api.audit(id, signal)})
 }

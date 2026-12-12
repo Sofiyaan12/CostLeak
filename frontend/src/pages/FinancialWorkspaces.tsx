@@ -1,5 +1,7 @@
 import { api } from '../services/api'
 import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { FormEvent } from 'react'
 import Decimal from 'decimal.js'
 import {
   Building2,
@@ -22,6 +24,8 @@ import {
 } from '../hooks/useAnalysis'
 import {
   useWorkspaceCases,
+  useInventory,
+  useWorkflowAudit,
   useWorkspaceEvidence,
   recordText,
 } from '../hooks/useWorkspaceData'
@@ -164,6 +168,8 @@ export function SuppliersPage() {
 export function RecurringPage() {
   const { analysisId, currency, selectedKPI } = useActiveAnalysis()
   const query = useAllFindings(analysisId)
+  const inventory = useInventory(analysisId)
+  const subscriptions = (inventory.data?.items ?? []).filter(item => item.currency === currency)
   const [sort, setSort] = useState('highest')
 
   const items = (query.data ?? [])
@@ -187,9 +193,17 @@ export function RecurringPage() {
         <div className="cl-kpi-grid">
           <KPICard label="Redundancy candidates" value={count(items.length)} description="Potentially overlapping commitments" icon={CalendarClock} />
           <KPICard label="Annualized review exposure" value={money(selectedKPI?.annualized_review_exposure, currency)} description="Engine-calculated prospective exposure" icon={Wallet} tone="warning" />
-          <KPICard label="Subscription inventory" value="Unavailable" description="Requires recurring inventory endpoint" icon={FileText} />
+          <KPICard label="Subscription inventory" value={inventory.isSuccess ? count(subscriptions.length) : "Unavailable"} description="Detected monthly series" icon={FileText} />
         </div>
 
+        <QueryState pending={inventory.isPending} error={inventory.isError} retry={() => void inventory.refetch()}>
+          <DataTable key={`${analysisId}:${currency}:inventory`} title="Recurring inventory" items={subscriptions} rowKey={item => String(item.series_id)} searchable={item => JSON.stringify(item)} columns={[
+            {label: 'Supplier', render: item => recordText(item, 'supplier_name')},
+            {label: 'Service', render: item => recordText(item, 'product_name')},
+            {label: 'Monthly estimate', render: item => money(recordText(item, 'monthly_amount'), currency)},
+            {label: 'Annualized spend', render: item => money(recordText(item, 'annualized_amount'), currency)},
+          ]} details={item => <RecordDetails record={item}/>}/>
+        </QueryState>
         <Notice>
           Annualized exposure represents possible future savings, not historical cash recovery. Subscription cancellation requires contract and usage verification.
         </Notice>
@@ -222,11 +236,45 @@ export function RecurringPage() {
   )
 }
 
+function CaseActions({ item, mode }: {item: FinancialRecord; mode: 'review' | 'recovery'}) {
+  const {analysisId, analysis, currency} = useActiveAnalysis()
+  const client = useQueryClient()
+  const status = recordText(item, 'status')
+  const [action, setAction] = useState('confirm')
+  const mutation = useMutation({
+    mutationFn: (body: Record<string, string>) => api.workflowWrite(analysisId, recordText(item, 'case_id'), mode, body),
+    onSuccess: async () => { await client.invalidateQueries({queryKey: ['analysis', analysisId]}) },
+  })
+  if (!analysis?.is_demo) return null
+  if (mode === 'review' && !['pending', 'under_review'].includes(status)) return null
+  if (mode === 'recovery' && (status !== 'confirmed' || recordText(item, 'case_type') !== 'historical')) return null
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (mutation.isPending) return
+    const form = new FormData(event.currentTarget)
+    const body = Object.fromEntries(Array.from(form.entries()).map(([key,value]) => [key, String(value).trim()]))
+    if (mode === 'review') body.action = status === 'pending' ? 'start' : action
+    mutation.mutate(body)
+  }
+  const needsAmount = mode === 'recovery' || (status === 'under_review' && action === 'confirm')
+  return <form onSubmit={submit} className="grid gap-3 max-w-xl py-4">
+    <Notice>Simulation only. No real money is moved. Currency: {currency}.</Notice>
+    {mode === 'review' && status === 'under_review' && <label>Decision<select className="cl-control w-full" value={action} onChange={e => setAction(e.target.value)}><option value="confirm">Confirm</option><option value="reject">Reject</option></select></label>}
+    <label>Reviewer<input className="cl-control w-full" name="reviewer" required maxLength={100}/></label>
+    <label>Reason<input className="cl-control w-full" name="reason" required maxLength={2000}/></label>
+    {needsAmount && <label>Amount ({currency})<input className="cl-control w-full" name={mode === 'recovery' ? 'amount' : 'confirmed_amount'} inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" required/></label>}
+    {mode === 'recovery' && <label>Unique recovery reference<input className="cl-control w-full" name="recovery_reference" required maxLength={200}/></label>}
+    <button className="cl-action" disabled={mutation.isPending} type="submit">{mutation.isPending ? 'Saving...' : mode === 'recovery' ? 'Record simulated recovery' : status === 'pending' ? 'Start review' : 'Save decision'}</button>
+    {mutation.isError && <p role="alert" className="text-[var(--danger)]">{mutation.error.message}</p>}
+    {mutation.isSuccess && <p role="status">Saved.</p>}
+  </form>
+}
+
 /* INVESTIGATIONS */
 
 export function InvestigationsPage() {
-  const { analysisId, currency } = useActiveAnalysis()
-  const query = useWorkspaceCases(analysisId)
+  const { analysisId, currency, analysis } = useActiveAnalysis()
+  const query = useWorkspaceCases(analysisId, Boolean(analysis?.is_demo))
   const [status, setStatus] = useState('all')
 
   const items = (query.data ?? []).filter(
@@ -258,7 +306,7 @@ export function InvestigationsPage() {
         </div>
 
         <Notice>
-          This workspace currently supports case inspection. Review and approval actions require persistent workflow API integration.
+          {analysis?.is_demo ? "Expand a case to review it. Decisions are simulated and persistent." : "Uploaded datasets are read-only."}
         </Notice>
 
         <DataTable
@@ -286,7 +334,7 @@ export function InvestigationsPage() {
             { label: 'Estimated exposure', render: item => money(recordText(item, 'estimated_exposure'), currency) },
             { label: 'Status', render: item => <Status value={recordText(item, 'status')} /> },
           ]}
-          details={item => <RecordDetails record={item} />}
+          details={item => <><RecordDetails record={item} /><CaseActions key={recordText(item, 'case_id') + recordText(item, 'status')} item={item} mode="review" /></>}
         />
       </QueryState>
     </Workspace>
@@ -313,8 +361,8 @@ function readTotal(items: FinancialRecord[], field: string): string | null {
 }
 
 export function RecoveryPage() {
-  const { analysisId, currency, selectedKPI } = useActiveAnalysis()
-  const query = useWorkspaceCases(analysisId)
+  const { analysisId, currency, selectedKPI, analysis } = useActiveAnalysis()
+  const query = useWorkspaceCases(analysisId, Boolean(analysis?.is_demo))
 
   const items = (query.data ?? []).filter(item =>
     recordText(item, 'currency') === currency &&
@@ -348,7 +396,7 @@ export function RecoveryPage() {
         </div>
 
         <Notice>
-          These values reflect the current analysis case snapshot, not a verified bank ledger. Recording payments and maintaining persistent recovery history require additional API integration.
+          {analysis?.is_demo ? "Expand a confirmed historical case to record simulated recovery. No bank verification." : "Uploaded datasets are read-only snapshots."}
         </Notice>
 
         <DataTable
@@ -364,7 +412,7 @@ export function RecoveryPage() {
             { label: 'Recorded recovery', render: item => money(recordText(item, 'recovered_amount'), currency) },
             { label: 'Status', render: item => <Status value={recordText(item, 'status')} /> },
           ]}
-          details={item => <RecordDetails record={item} />}
+          details={item => <><RecordDetails record={item} /><CaseActions key={recordText(item, 'case_id') + recordText(item, 'status')} item={item} mode="recovery" /></>}
         />
       </QueryState>
     </Workspace>
@@ -376,6 +424,7 @@ export function RecoveryPage() {
 export function AuditPage() {
   const { analysisId, analysis } = useActiveAnalysis()
   const query = useWorkspaceEvidence(analysisId)
+  const audit = useWorkflowAudit(analysisId, Boolean(analysis?.is_demo))
   const items = query.data ?? []
 
   return (
@@ -386,9 +435,16 @@ export function AuditPage() {
       <div className="cl-kpi-grid">
         <KPICard label="Evidence records" value={count(analysis?.evidence_records)} description="Across all dataset currencies" icon={FileText} />
         <KPICard label="Registry integrity" value={analysis?.evidence_verified ? 'Verified' : 'Not verified'} description="Backend analysis integrity result" icon={ShieldCheck} tone={analysis?.evidence_verified ? 'success' : 'warning'} />
-        <KPICard label="Workflow audit history" value="Unavailable" description="Persistent event API required" icon={CalendarClock} />
+        <KPICard label="Workflow audit history" value={audit.data ? (audit.data.verified ? "Verified" : "Failed") : "Unavailable"} description="Demo database audit chain" icon={CalendarClock} />
       </div>
 
+      {analysis?.is_demo && <QueryState pending={audit.isPending} error={audit.isError} retry={() => void audit.refetch()}>
+        <DataTable key={`${analysisId}:audit`} title="Persistent demo events" items={audit.data?.items ?? []} rowKey={item => String(item.sequence)} searchable={item => JSON.stringify(item)} columns={[
+          {label: 'Sequence', render: item => String(item.sequence)},
+          {label: 'Event', render: item => recordText(item, 'event_type')},
+          {label: 'Case', render: item => recordText(item, 'case_id').slice(0, 22)},
+        ]} details={item => <RecordDetails record={item}/>}/>
+      </QueryState>}
       <Notice>
         The evidence registry is dataset-wide. Currency selection does not filter this registry. Evidence integrity verification is not equivalent to verification of the persistent workflow audit chain.
       </Notice>

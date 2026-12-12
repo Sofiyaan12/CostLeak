@@ -63,3 +63,11 @@ app.include_router(
     reporting_router,
     prefix="/api/v1",
 )
+
+
+from costleak.api.routes.workflows import router as workflow_router
+
+app.include_router(
+    workflow_router,
+    prefix="/api/v1",
+)
