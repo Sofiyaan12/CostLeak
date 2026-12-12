@@ -61,6 +61,8 @@ def profile(columns, rows, reference=None, date_field=None):
         raise ValueError("Choose distinct columns")
     ri = columns.index(reference) if reference else None
     di = columns.index(date_field) if date_field else None
+    first_rows = {}
+    examples = {}
     counts = Counter()
     missing = [0]*len(columns)
     samples = [[] for _ in columns]
@@ -75,6 +77,12 @@ def profile(columns, rows, reference=None, date_field=None):
                     samples[i].append(n)
         digest=sha256(json.dumps(row,default=str,separators=(",",":")).encode()).digest()
         counts[digest]+=1
+        if counts[digest]==1 and len(examples)<5000:
+            first_rows[digest]=n
+        elif counts[digest]==2 and len(examples)<5000:
+            examples[digest]=(first_rows.pop(digest),n)
+            if len(examples)==5000:
+                first_rows.clear()
         if di is not None:
             v=row[di]
             kind="full_date" if isinstance(v,(date,datetime)) else date_kind(str(v if v is not None else "").strip())
@@ -90,7 +98,7 @@ def profile(columns, rows, reference=None, date_field=None):
     for _,different,repeat in refs.values():
         if different or repeat:
             patterns["mixed" if different and repeat else "different_only" if different else "identical_only"]+=1
-    return dict(rows=n,distinct=len(counts),extra=n-len(counts),
+    return dict(examples=[dict(first=i,second=j,count=counts[h]) for h,(i,j) in examples.items()],rows=n,distinct=len(counts),extra=n-len(counts),
                 groups=sum(x>1 for x in counts.values()),
                 missing=[dict(column=c,count=missing[i],sample=samples[i]) for i,c in enumerate(columns) if missing[i]],
                 dates=dict(dates),patterns=patterns if reference else None,

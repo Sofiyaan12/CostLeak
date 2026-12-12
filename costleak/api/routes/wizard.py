@@ -12,6 +12,7 @@ from fastapi import UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 
 from costleak.ingestion.adaptive import profile, hints
+from costleak.ingestion.insights import summarize
 from costleak.core.schema import REQUIRED_COLUMNS
 from costleak.dashboard.services.analysis import DashboardAnalysisService
 from costleak.dashboard.services import uploads
@@ -113,6 +114,8 @@ def install(router, lock, sessions, overview):
     @router.post("/import/{action}")
     def import_file(action: Literal["preview","validate","analyze","profile"],
                     file: UploadFile = File(...), mapping: str = Form("{}"),
+                    value_field: str = Form(""), vendor_field: str = Form(""),
+                    currency_field: str = Form(""), unit: str = Form(""),
                     reference: str = Form(""), date_field: str = Form(""),
                     date_order: Literal["auto","DMY","MDY"] = "auto"):
         acquired = False
@@ -141,6 +144,12 @@ def install(router, lock, sessions, overview):
                         if any(x and x not in frame.columns for x in (reference,date_field)) or (reference and reference==date_field):
                             reject("Choose distinct source columns for reference and date.")
                         report=profile(frame.columns,frame.iter_rows(),reference or None,date_field or None)
+                        try:
+                            report["insights"]=summarize(frame,dict(reference=reference,date=date_field,
+                                amount=value_field,vendor=vendor_field,currency=currency_field),
+                                unit,date_order,json.loads(mapping),REQUIRED_COLUMNS,len(content)>uploads.MAX_UPLOAD_BYTES)
+                        except ValueError:
+                            reject("Check your mapping. Use each source column only once in the review.")
                         return JSONResponse(report,headers={"Cache-Control":"no-store"})
                     suggested = suggestions(frame.columns)
                     if action=="preview":

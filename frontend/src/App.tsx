@@ -1,3 +1,4 @@
+import WorkspaceGate from './pages/WorkspaceGate'
 import { Routes, Route } from 'react-router-dom'
 
 import { AppLayout } from './components/layout/AppLayout'
@@ -20,6 +21,7 @@ export default function App() {
     <Suspense fallback={<div role="status" className="p-6">Loading workspace...</div>}>
     <Routes>
       <Route element={<AppLayout />}>
+        <Route element={<WorkspaceGate />}>
         <Route index element={<OverviewPage />} />
         <Route path="/intelligence" element={<CostIntelligencePage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
@@ -31,6 +33,7 @@ export default function App() {
         <Route path="/datasets" element={<DatasetsPage />} />
         <Route path="/system" element={<SystemPage />} />
         <Route path="*" element={<ModulePage title="Page not found" />} />
+        </Route>
       </Route>
     </Routes>
     </Suspense>

@@ -29,6 +29,14 @@ def amount(value, currency):
     text = value.strip().replace("\u00a0", " ").replace("\u202f", " ")
     if len(text) > 100:
         raise MoneyFormatError("Amount is too long.")
+    # Accounting parentheses denote a negative amount, not a payment.
+    if text.startswith("(") and text.endswith(")"):
+        inner = text[1:-1].strip()
+        if inner.startswith(("-", "+")):
+            raise MoneyFormatError("Conflicting amount signs.")
+        text = "-" + inner
+    elif text.startswith("+"):
+        text = text[1:]
     m = VALUE.fullmatch(text)
     if not m or (m[2] and m[4]):
         raise MoneyFormatError("Invalid monetary notation.")

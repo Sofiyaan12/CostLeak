@@ -1,3 +1,4 @@
+import {switchSnapshot} from './session'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -37,6 +38,7 @@ export default function DatasetsPage() {
 
     try {
       const result = await demo.mutateAsync()
+      switchSnapshot(null)
       setAnalysis(result)
       demo.reset()
       navigate('/')

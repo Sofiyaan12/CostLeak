@@ -1,3 +1,4 @@
+import {switchSnapshot,useSnapshot,saveCopy,savedReviews,reopen,forget} from './session'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Select from "@radix-ui/react-select"
@@ -8,7 +9,14 @@ import './import.css'
 
 type Mapping = Record<string, string>
 type Preview = {columns:string[], required:string[], suggested:Mapping, hints?:Record<string,string[]>, rows:(string|null)[][]}
-type Report = {
+export type Report = {
+  examples?:{first:number,second:number,count:number}[]
+  insights?: {
+    rules:{title:string,reason:string}[], needs?:string[], included:number,
+    excluded:Record<string,number>,other_codes:number,
+    totals:{code:string,rows:number,net:string,nonpositive:number,blank:number,
+      frequent?:string[][],vendors:string[][],months:string[][]}[]
+  }
   rows:number, distinct:number, groups:number, extra:number,
   missing:{column:string,count:number,sample:number[]}[],
   dates:Record<string,number>, patterns:Record<string,number>|null,
@@ -65,15 +73,52 @@ export default function ImportWizard({busy,onBusy}:Props) {
   const [error,setError] = useState('')
   const [progress,setProgress] = useState('')
   const [drag,setDrag] = useState(false)
-  const {setAnalysis} = useActiveAnalysis()
+  const {setAnalysis,clearAnalysis} = useActiveAnalysis()
+  const active=useSnapshot()
+  const [copies,setCopies]=useState(savedReviews)
+  const [reviewKey,setReviewKey]=useState('')
+  const [unit,setUnit] = useState('')
+  const settings=JSON.stringify([order,unit])
+  function activate(data:Report,input:File){
+    switchSnapshot({id:crypto.randomUUID(),name:input.name,order,unit:extra.currency||unit,
+      vendor:extra.vendor,report:data,decisions:{},entries:[],queue:[],log:[new Date().toISOString()+' · Opened dataset review']})
+    clearAnalysis()
+    navigate('/')
+  }
   const navigate = useNavigate()
   const [report,setReport] = useState<Report|null>(null)
   const [reference,setReference] = useState('')
   const [dateField,setDateField] = useState('')
+  const [extra,setExtra] = useState({amount:'',vendor:'',currency:''})
+  const [notice,setNotice] = useState('')
+  const stats = report?.insights
   const large = !!file && file.size>25*1024*1024
   const headers = preview?.columns ?? []
   const choices = (other:string) => [{value:'none',label:'Skip this check'},
     ...headers.map((h,i)=>({value:String(i),label:h,disabled:h===other}))]
+  function template(save:boolean) {
+    try {
+      const key='costleak.columns.v1.'+JSON.stringify([...headers].sort())
+      if(save){
+        localStorage.setItem(key,JSON.stringify({mapping,reference,dateField,extra,order}))
+        setNotice('Column choices saved on this browser. Confirm currency each time.')
+        return
+      }
+      const item=localStorage.getItem(key)
+      if(!item){setNotice('No saved matches for these headers.');return}
+      const x=JSON.parse(item)
+      if(![x.reference,x.dateField,x.extra.amount,x.extra.vendor,x.extra.currency,...Object.values(x.mapping)]
+          .every(v=>v===''||headers.includes(v)) || !dateOptions.some(o=>o.value===x.order)
+          || !Object.keys(x.mapping).every(k=>preview?.required.includes(k))) throw Error()
+      setMapping(x.mapping)
+      setReference(x.reference)
+      setDateField(x.dateField)
+      setExtra(x.extra)
+      setOrder(x.order)
+      setUnit('')
+      setNotice('Matches loaded. Check the columns and date order before reviewing.')
+    }catch{setNotice('Browser storage unavailable or template invalid. Select columns manually.')}
+  }
   const step = summary || report ? 2 : preview ? 1 : 0
   const picked = Object.values(mapping).filter(Boolean)
   const remaining = (preview?.required.length ?? 0) - picked.length
@@ -90,7 +135,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
     setDateField('')
   }
 
-  async function request(action:'profile'|'preview'|'validate'|'analyze', input:File|null) {
+  async function request(action:'profile'|'preview'|'validate'|'analyze', input:File|null,openAfter=false) {
     if (!input || busy) return
     setError('')
     onBusy(true)
@@ -99,6 +144,11 @@ export default function ImportWizard({busy,onBusy}:Props) {
       const form = new FormData()
       form.append('file',input)
       if(action==='profile') {
+        form.append('mapping',JSON.stringify(mapping))
+        form.append('value_field',extra.amount)
+        form.append('vendor_field',extra.vendor)
+        form.append('currency_field',extra.currency)
+        form.append('unit',extra.currency?'':unit)
         form.append('reference',reference)
         form.append('date_field',dateField)
       } else if(action!=='preview') form.append('mapping',JSON.stringify(mapping))
@@ -117,12 +167,22 @@ export default function ImportWizard({busy,onBusy}:Props) {
         }
         setReference(unique(/^(voucher|invoice|transaction|payment|reference)([ _.-]+(number|no|id|ref))?$/i))
         setDateField(unique(/^(check|payment|transaction|invoice)[ _.-]+date$/i))
+        setUnit('')
+        setNotice('')
+        setExtra({
+          vendor:data.suggested.supplier_name || unique(/^(vendor|supplier|payee|merchant)([ _.-]+name)?$/i),
+          amount:data.suggested.total_amount || unique(/^(amount|amount paid|paid amount|total amount|payment amount|net amount)$/i),
+          currency:data.suggested.currency || unique(/^(currency([ _.-]+code)?|ccy)$/i),
+        })
         setFile(input)
       } else if(action==='profile') {
+        setReviewKey(settings)
         setReport(body as Report)
+        if(openAfter)activate(body as Report,input)
       } else if (action==='validate') {
         setSummary(body as Summary)
       } else {
+        switchSnapshot(null)
         setAnalysis(body as AnalysisOverview)
         navigate('/')
       }
@@ -152,6 +212,18 @@ export default function ImportWizard({busy,onBusy}:Props) {
       <span className="ci-muted">Step {step+1} of 3</span>
     </div>
     <ol>{steps.map((s,i)=><li key={s} aria-current={step===i?'step':undefined} className={i<=step?'ci-active':''}>{s}</li>)}</ol>
+    {copies.map(c=><div key={c.id} className="ci-line">
+      <strong>Saved · {c.name} · {c.rows.toLocaleString()} rows</strong>
+      <button disabled={busy} onClick={()=>{
+        if(active&&!window.confirm('Replace the open review with this saved copy?'))return
+        if(reopen(c.id)){clearAnalysis();navigate('/')}else setError('Unable to open saved review.')
+      }}>Open copy</button>
+      <button disabled={busy} onClick={()=>{if(window.confirm('Delete this saved copy?')){forget(c.id);setCopies(savedReviews())}}}>Delete copy</button>
+    </div>)}
+    {active && <div className="ci-line">
+      <button disabled={busy} onClick={()=>{saveCopy();setCopies(savedReviews())}}>Save copy locally</button><strong>Active review · {active.name}</strong>
+      <button disabled={busy} onClick={()=>navigate('/')}>Overview</button>
+      <button disabled={busy} onClick={()=>{if(window.confirm("Clear this review and all its records?"))switchSnapshot(null)}}>Close review</button></div>}
     {!preview && <label className={'ci-drop '+(drag?'ci-active':'')}
       onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
       onDrop={e=>{e.preventDefault();setDrag(false);choose(e.dataTransfer.files)}}>
@@ -166,6 +238,25 @@ export default function ImportWizard({busy,onBusy}:Props) {
       <button disabled={busy} onClick={reset}>Change file</button>
     </div>}
     {report && <>
+      <div className="ci-heading">
+        <strong>Open this dataset in Overview</strong>
+        <p className="ci-muted">Replaces the current workspace for this tab. {!large && remaining===0?'Full analysis will validate the transaction mapping.':'Analysis includes quality checks and eligible summaries.'} Saved in this browser tab through refresh. Closing the review clears its records.</p>
+      </div>
+      <div className="ci-grid">
+        {!extra.currency && <label className="ci-field">Single currency (optional)
+          <input className="cl-control px-3" placeholder="e.g. USD" maxLength={3} disabled={busy} value={unit}
+            onChange={e=>setUnit(e.target.value.toUpperCase())}/></label>}
+        <ImportSelect label="Date order" value={order} options={dateOptions} busy={busy} onChange={setOrder}/>
+        <button disabled={busy} onClick={()=>setReport(null)}>Back to columns</button>
+        <button className="ci-primary" disabled={busy||!file||!!(unit&&!/^[A-Z]{3}$/.test(unit))} onClick={()=>{
+          if(!file)return
+          if(!large && remaining===0){void request('analyze',file);return}
+          if(reviewKey!==settings)void request('profile',file,true)
+          else activate(report,file)
+        }}>{busy?'Analyzing…':'Analyze dataset →'}</button>
+      </div>
+      {unit&&!/^[A-Z]{3}$/.test(unit) && <p>Enter a three-letter code or leave it blank.</p>}
+      {reviewKey!==settings && <p role="status">Results below use previous settings. Analyze dataset will recalculate before opening.</p>}
       <div><strong>Data quality review</strong>
         <p className="ci-muted">Counts cover all imported rows. Repeated rows do not establish duplicate payments. Your active financial analysis is unchanged.</p>
       </div>
@@ -181,10 +272,35 @@ export default function ImportWizard({busy,onBusy}:Props) {
         <dl className="ci-review">{Object.entries(report.patterns).map(([key,n])=>
           <div key={key}><dt>{fieldName(key)}</dt><dd>{n.toLocaleString()}</dd></div>)}</dl>
         <p className="ci-muted">Mixed references contain both identical and differing rows.</p></div>}
+      {stats && <>
+        <div className="ci-heading"><strong>Dated amounts</strong>
+          <p className="ci-muted">Source values include repeats, credits and all statuses. No conversion or payment verification. Exclusions count the first issue per row.</p></div>
+        {stats.needs ? <p>To calculate totals, select {stats.needs.join(', ')} above or return to columns.</p> :
+          <p>{stats.included.toLocaleString()} included {Object.entries(stats.excluded).map(([k,n])=>
+            <span key={k}> · {k} excluded {n.toLocaleString()}</span>)}</p>}
+        {stats.totals.map(x=><div key={x.code} className="space-y-3">
+          <dl className="ci-review">
+            <div><dt>Net amount · {x.code}</dt><dd className="break-all">{x.net}</dd></div>
+            <div><dt>Included rows</dt><dd>{x.rows.toLocaleString()}</dd></div>
+            <div><dt>Zero or negative</dt><dd>{x.nonpositive.toLocaleString()}</dd></div>
+          </dl>
+          {!extra.vendor ? <p>Select a vendor column for rankings.</p> : <p>Rows without vendor · {x.blank.toLocaleString()}</p>}
+          {[x.vendors,x.months].map((rows,i)=>rows.length>0 && <details key={i}>
+            <summary className="cursor-pointer">{i?'Latest 12 available months':'Top 10 vendors by net amount'}</summary>
+            <div className="ci-scroll"><table><thead><tr><th>{i?'Month':'Vendor'}</th><th>Net · {x.code}</th></tr></thead>
+              <tbody>{rows.map(([label,value],j)=><tr key={j}><td>{label}</td><td>{value}</td></tr>)}</tbody></table></div>
+          </details>)}
+        </div>)}
+        {stats.other_codes>0 && <p>{stats.other_codes} additional currency codes omitted from display.</p>}
+        <div className="ci-heading"><strong>Financial checks · mapping requirements</strong>
+          <p className="ci-muted">Based on full transaction matches. All four checks require full validation before running. Review creates no cases.</p></div>
+        <div className="ci-scroll"><table><thead><tr><th>Check</th><th>Requirements</th></tr></thead>
+          <tbody>{stats.rules.map(r=><tr key={r.title}><td>{r.title}</td><td style={{whiteSpace:'normal'}}>{r.reason}</td></tr>)}</tbody></table></div>
+      </>}
       <strong>{report.missing.length ? 'Missing values by column' : 'No blank cells detected'}</strong>
       {report.missing.length>0 && <div className="ci-scroll"><table><thead><tr><th>Column</th><th>Missing</th><th>Example data rows</th></tr></thead>
         <tbody>{report.missing.map(x=><tr key={x.column}><td>{x.column}</td><td>{x.count.toLocaleString()}</td><td>{x.sample.join(', ')}</td></tr>)}</tbody></table></div>}
-      <div className="ci-actions"><button onClick={()=>setReport(null)}>Back to columns</button></div>
+
     </>}
     {preview && !summary && !report && <>
       <details>
@@ -204,7 +320,22 @@ export default function ImportWizard({busy,onBusy}:Props) {
           options={choices(dateField)} busy={busy} onChange={v=>setReference(headers[Number(v)] || '')}/>
         <ImportSelect label="Date column" value={dateField?String(headers.indexOf(dateField)):'none'}
           options={choices(reference)} busy={busy} onChange={v=>setDateField(headers[Number(v)] || '')}/>
+        {(['amount','vendor','currency'] as const).map(k=><ImportSelect key={k}
+          label={fieldName(k)+' column'} busy={busy}
+          value={extra[k]?String(headers.indexOf(extra[k])):'none'}
+          options={choices('')} onChange={v=>{setExtra({...extra,[k]:headers[Number(v)]||''});if(k==='currency')setUnit('')}}/>)}
+        <ImportSelect label="Review date order" busy={busy} value={order} options={dateOptions} onChange={setOrder}/>
+        {!extra.currency && <label className="ci-field">Single currency for entire file
+          <input className="cl-control px-3" disabled={busy} placeholder="Optional · e.g. USD" maxLength={3}
+            value={unit} onChange={e=>setUnit(e.target.value.toUpperCase())}/></label>}
+      </div>
+      <p className="ci-muted">For dated totals, check the date and amount fields and confirm a currency column or one code for all rows. Leave currency empty for quality checks alone.</p>
+      <div className="ci-actions flex-wrap">
+        <button disabled={busy} onClick={()=>template(true)}>Save matches</button>
+        <button disabled={busy} onClick={()=>template(false)}>Load matches</button>
         <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Review all rows</button>
+      </div>
+      <div role="status">{notice}
       </div>
       <div className="ci-muted">
         <strong>Financial analysis · {large?'File exceeds 25 MiB':remaining?'More fields required':'Ready for validation'}</strong>
