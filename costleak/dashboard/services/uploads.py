@@ -16,7 +16,7 @@ ALLOWED_EXTENSIONS = {
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
 
-def analyze_upload(filename: str, content: bytes):
+def analyze_upload(filename: str, content: bytes, *, date_order="auto"):
 
     suffix = Path(filename).suffix.lower()
 
@@ -40,6 +40,7 @@ def analyze_upload(filename: str, content: bytes):
 
     dataset_id = (
         "upload-" + sha256(content).hexdigest()
+        + ("" if date_order == "auto" else "-" + date_order)
     )
 
     with TemporaryDirectory(
@@ -55,4 +56,5 @@ def analyze_upload(filename: str, content: bytes):
         return DashboardAnalysisService().analyze_file(
             path,
             dataset_id,
+            date_order=date_order,
         )

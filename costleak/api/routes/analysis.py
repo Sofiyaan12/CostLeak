@@ -212,8 +212,14 @@ def evidence(
     }
 
 
+from typing import Literal
+from costleak.ingestion.dates import PaymentDateError
+from costleak.ingestion.money import MoneyFormatError
+from costleak.ingestion.diagnostics import MissingDataError
+from fastapi.responses import JSONResponse
+
 @router.post("/upload")
-def upload_transactions(file: UploadFile = File(...)):
+def upload_transactions(file: UploadFile = File(...), date_order: Literal["auto", "DMY", "MDY"] = "auto"):
 
     from costleak.dashboard.services.uploads import (
         analyze_upload,
@@ -254,7 +260,16 @@ def upload_transactions(file: UploadFile = File(...)):
                 )
 
             try:
-                result = analyze_upload(filename, content)
+                if Path(filename).suffix.lower() == ".csv":
+                    from costleak.ingestion.csv_headers import normalize_csv_headers
+                    content = normalize_csv_headers(content)
+                result = analyze_upload(filename, content, date_order=date_order)
+            except MissingDataError as exc:
+                return JSONResponse(status_code=422, content={
+                    "detail": str(exc), "diagnostics": exc.diagnostics,
+                })
+            except (PaymentDateError, MoneyFormatError) as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
 
             except (ValueError, TypeError, KeyError):
                 raise HTTPException(
@@ -284,3 +299,6 @@ def upload_transactions(file: UploadFile = File(...)):
 
     finally:
         file.file.close()
+
+from costleak.api.routes.wizard import install as install_wizard
+install_wizard(router, analysis_lock, sessions, build_overview)

@@ -1,3 +1,4 @@
+from costleak.version import VERSION
 import platform
 from importlib.metadata import version
 
@@ -18,7 +19,7 @@ def health_check():
     return HealthResponse(
         status="ok",
         application="CostLeak",
-        version="0.2.0",
+        version=VERSION,
         api_version="v1",
         execution_mode="local",
         python_version=platform.python_version(),

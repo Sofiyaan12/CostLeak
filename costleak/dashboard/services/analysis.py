@@ -28,12 +28,18 @@ class DashboardAnalysisService:
         self,
         path: Path,
         dataset_id: str,
+        *, date_order="auto",
     ) -> DashboardAnalysis:
 
         started = perf_counter()
 
-        df = DataLoader().load(path)
+        df = DataLoader().load(path, date_order=date_order)
 
+        return self.analyze_frame(df, dataset_id, started)
+
+    def analyze_frame(self, df, dataset_id, started=None):
+        if started is None:
+            started = perf_counter()
         analysis = CostLeakEngine().analyze(
             df,
             dataset_id=dataset_id,

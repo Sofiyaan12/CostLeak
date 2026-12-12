@@ -10,9 +10,42 @@ from costleak.core.schema import (
 )
 
 
+
+from costleak.ingestion.csv_headers import LOOKUP, _key
+
+
+def _column_map(fields):
+    mapping = {}
+    taken = set()
+    for original in fields:
+        name = LOOKUP.get(_key(original), original.strip().lower().replace(" ", "_"))
+        if name in taken:
+            raise ValueError(f"Ambiguous transaction column: {name}")
+        taken.add(name)
+        mapping[original] = name
+    return mapping
+
+
+def _excel_overrides(path):
+    # Reject duplicate headings before Calamine can disambiguate them.
+    from openpyxl import load_workbook
+    book = load_workbook(path, read_only=True, data_only=True)
+    try:
+        sheet = book.worksheets[0]
+        for row in sheet.iter_rows(values_only=True):
+            if any(value is not None for value in row):
+                headers = [str(value) for value in row if value is not None]
+                mapping = _column_map(headers)
+                return {key: pl.String for key, name in mapping.items()
+                        if name in REQUIRED_COLUMNS}
+        raise ValueError("Empty first worksheet.")
+    finally:
+        book.close()
+
+
 class DataLoader:
 
-    def load(self, filepath: str | Path) -> pl.DataFrame:
+    def load(self, filepath: str | Path, *, date_order="auto") -> pl.DataFrame:
 
         path = Path(filepath)
 
@@ -38,17 +71,16 @@ class DataLoader:
             df = pl.read_excel(
                 path,
                 engine="calamine",
-                schema_overrides={
-                    col: pl.String
-                    for col in REQUIRED_COLUMNS
-                },
+                schema_overrides=_excel_overrides(path),
             )
 
         else:
             df = pl.read_parquet(path)
 
         df = self.standardize_columns(df)
-        df = self.apply_schema(df)
+        from costleak.ingestion.diagnostics import check_required_data
+        check_required_data(df)
+        df = self.apply_schema(df, date_order=date_order)
 
         return df
 
@@ -57,14 +89,11 @@ class DataLoader:
         df: pl.DataFrame,
     ) -> pl.DataFrame:
 
-        return df.rename({
-            col: col.strip().lower().replace(" ", "_")
-            for col in df.columns
-        })
+        return df.rename(_column_map(df.columns))
 
     @staticmethod
     def apply_schema(
-        df: pl.DataFrame,
+        df: pl.DataFrame, *, date_order="auto",
     ) -> pl.DataFrame:
 
         missing = [
@@ -77,6 +106,8 @@ class DataLoader:
                 f"Missing required columns: {missing}"
             )
 
+        from costleak.ingestion.money import normalize_money
+        df = normalize_money(df)
         expressions = []
 
         for column, dtype in TRANSACTION_SCHEMA.items():
@@ -90,10 +121,8 @@ class DataLoader:
                 dtype == pl.Date
                 and df.schema[column] == pl.String
             ):
-                expr = expr.str.to_date(
-                    format="%Y-%m-%d",
-                    strict=True,
-                )
+                from costleak.ingestion.dates import payment_expr
+                expr = payment_expr(df, column, date_order)
             else:
                 expr = expr.cast(dtype, strict=True)
 

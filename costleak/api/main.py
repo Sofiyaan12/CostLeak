@@ -1,3 +1,4 @@
+from costleak.version import VERSION
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,7 +12,7 @@ app = FastAPI(
         "expenditure analysis, investigation "
         "and recovery tracking."
     ),
-    version="0.2.0",
+    version=VERSION,
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
@@ -42,7 +43,7 @@ def root():
     return {
         "application": "CostLeak",
         "description": "Financial Intelligence Engine",
-        "version": "0.2.0",
+        "version": VERSION,
         "api_version": "v1",
         "documentation": "/docs",
         "health": "/api/v1/health",

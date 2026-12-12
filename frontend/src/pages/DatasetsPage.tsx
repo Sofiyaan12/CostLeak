@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom'
 
 import {
   Database,
-  Upload,
   Play,
-  FileText,
   ShieldCheck,
   LoaderCircle,
   Trash2,
@@ -14,12 +12,11 @@ import {
 
 import {
   useDemoAnalysis,
-  useDatasetUpload,
 } from '../hooks/useAnalysis'
 
 import { useActiveAnalysis } from '../hooks/useActiveAnalysis'
 
-const MAX_FILE_SIZE = 25 * 1024 * 1024
+import ImportWizard from './ImportWizard'
 
 export default function DatasetsPage() {
   const navigate = useNavigate()
@@ -31,36 +28,9 @@ export default function DatasetsPage() {
   } = useActiveAnalysis()
 
   const demo = useDemoAnalysis()
-  const upload = useDatasetUpload()
-
-  const [file, setFile] = useState<File | null>(null)
+  const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
-
-  const busy = demo.isPending || upload.isPending
-
-  function selectFile(selected: File | null) {
-    setError('')
-    setFile(null)
-
-    if (!selected) return
-
-    if (!selected.name.toLowerCase().endsWith('.csv')) {
-      setError('Please select a CSV transaction file.')
-      return
-    }
-
-    if (selected.size === 0) {
-      setError('The selected file is empty.')
-      return
-    }
-
-    if (selected.size > MAX_FILE_SIZE) {
-      setError('The maximum file size is 25 MB.')
-      return
-    }
-
-    setFile(selected)
-  }
+  const busy = demo.isPending || importing
 
   async function runDemo() {
     setError('')
@@ -79,26 +49,6 @@ export default function DatasetsPage() {
     }
   }
 
-  async function runUpload() {
-    if (!file) return
-
-    setError('')
-
-    try {
-      const result = await upload.mutateAsync(file)
-      setAnalysis(result)
-      upload.reset()
-      setFile(null)
-      navigate('/')
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Dataset analysis failed.',
-      )
-    }
-  }
-
   return (
     <div className="space-y-6">
 
@@ -112,7 +62,9 @@ export default function DatasetsPage() {
         </p>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-2">
+      <ImportWizard busy={busy} onBusy={setImporting} />
+
+      <section>
 
         <article className="surface p-6">
           <Database
@@ -173,116 +125,6 @@ export default function DatasetsPage() {
             {demo.isPending
               ? 'Analyzing demo...'
               : 'Run demo analysis'}
-          </button>
-        </article>
-
-        <article className="surface p-6">
-          <Upload
-            size={30}
-            className="mb-5 text-[var(--primary)]"
-          />
-
-          <h2 className="text-xl font-semibold">
-            Upload transactions
-          </h2>
-
-          <p className="mt-3 text-sm text-[var(--text-secondary)]">
-            Select a CSV file that follows the
-            CostLeak transaction schema.
-          </p>
-
-          <div className="
-            mt-5 rounded-xl border border-dashed
-            border-[var(--border)] p-6 text-center
-          ">
-            <FileText
-              size={30}
-              className="mx-auto mb-3 text-[var(--text-secondary)]"
-            />
-
-            <label
-              htmlFor="dataset-file"
-              className="block text-sm font-medium"
-            >
-              Select transaction file
-            </label>
-
-            <input
-              id="dataset-file"
-              type="file"
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={(event) => {
-                selectFile(
-                  event.target.files?.[0] ?? null,
-                )
-                event.target.value = ''
-              }}
-              className="
-                mt-4 w-full text-sm
-                text-[var(--text-secondary)]
-                file:mr-3 file:rounded-lg
-                file:border-0
-                file:bg-[var(--primary-soft)]
-                file:px-3 file:py-2
-                file:text-[var(--primary)]
-              "
-            />
-
-            <p className="mt-3 text-xs text-[var(--text-muted)]">
-              CSV only · Maximum 25 MB
-            </p>
-          </div>
-
-          {file && (
-            <div className="
-              mt-4 flex items-center gap-3
-              rounded-lg bg-[var(--background)] p-3
-            ">
-              <FileText
-                size={20}
-                className="shrink-0 text-[var(--primary)]"
-              />
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">
-                  {file.name}
-                </p>
-
-                <p className="text-xs text-[var(--text-muted)]">
-                  {(file.size / 1024).toFixed(1)} KB
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={busy}
-                aria-label="Remove selected file"
-                onClick={() => setFile(null)}
-              >
-                <Trash2 size={17} />
-              </button>
-            </div>
-          )}
-
-          <button
-            type="button"
-            disabled={!file || busy}
-            onClick={runUpload}
-            className="
-              mt-6 flex w-full items-center
-              justify-center gap-2 rounded-lg
-              bg-[var(--primary-soft)] px-4 py-3
-              text-sm font-semibold text-[var(--primary)]
-            "
-          >
-            {upload.isPending
-              ? <LoaderCircle size={18} className="animate-spin" />
-              : <Upload size={18} />}
-
-            {upload.isPending
-              ? 'Analyzing transactions...'
-              : 'Analyze dataset'}
           </button>
         </article>
 
@@ -355,7 +197,6 @@ export default function DatasetsPage() {
                 onClick={() => {
                   clearAnalysis()
                   demo.reset()
-                  upload.reset()
                   setError('')
                 }}
                 className="
@@ -384,3 +225,4 @@ export default function DatasetsPage() {
     </div>
   )
 }
+

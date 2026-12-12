@@ -1,3 +1,4 @@
+from costleak.version import VERSION
 import pytest
 
 from fastapi.testclient import TestClient
@@ -24,7 +25,7 @@ def test_root_identity(client):
     data = client.get("/").json()
 
     assert data["application"] == "CostLeak"
-    assert data["version"] == "0.2.0"
+    assert data["version"] == VERSION
 
 
 def test_health_status(client):
