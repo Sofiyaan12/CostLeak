@@ -52,3 +52,7 @@
 - Statistical quantity anomaly detection.
 - Recurring expense detection.
 - Individual detector benchmarks.
+
+## 0.8.0rc2
+
+Bundle dashboard and synthetic demo; add local CLI launcher.

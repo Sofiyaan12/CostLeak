@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "costleak"
-version = "0.8.0rc1"
+version = "0.8.0rc2"
 description = "Local financial intelligence and cost leakage screening"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -17,3 +17,9 @@ dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools.packages.find]
 include = ["costleak*"]
+
+[project.scripts]
+costleak = "costleak.cli:main"
+
+[tool.setuptools.package-data]
+costleak = ["web/*", "web/**/*", "resources/*.csv"]

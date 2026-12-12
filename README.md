@@ -37,3 +37,12 @@ Open http://127.0.0.1:5173. Use Run demo or upload CSV, XLSX or Parquet. Confirm
 ## License
 
 Apache License 2.0. Findings are review candidates, not proof of fraud or recovered cash. Keep sensitive data local.
+
+## Packaged application (release candidate)
+
+```bash
+pip install costleak==0.8.0rc2
+costleak launch
+```
+
+The wheel includes the compiled dashboard and synthetic demo. Local port 8000 must be free. Node.js is needed only to rebuild the frontend.
