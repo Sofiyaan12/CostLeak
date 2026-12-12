@@ -1,0 +1,548 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color-scheme: dark;
+
+  --background: #0b1120;
+  --surface: #162033;
+  --surface-hover: #1e293b;
+  --sidebar: #0f172a;
+  --border: #293548;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #94a3b8;
+
+  --primary: #38bdf8;
+  --primary-soft: #16354b;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f1f5f9;
+  --surface: #ffffff;
+  --surface-hover: #f8fafc;
+  --sidebar: #ffffff;
+  --border: #dbe3ed;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --primary: #0369a1;
+  --primary-soft: #e0f2fe;
+  --success: #047857;
+  --warning: #92400e;
+  --danger: #b91c1c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text-primary);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+button, a, input, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--primary-soft);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+
+.financial-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* CostLeak financial workspace controls */
+
+.cl-control {
+  box-sizing: border-box;
+  height: 40px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  transition: border-color 150ms, background 150ms;
+}
+
+.cl-control:hover {
+  border-color: var(--text-muted);
+}
+
+.cl-control:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.cl-control option {
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+/* Currency selector */
+
+.cl-currency {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.cl-currency-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cl-currency-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 116px;
+}
+
+.cl-currency-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  padding: 0 30px 0 34px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cl-currency-icon,
+.cl-currency-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.cl-currency-icon {
+  left: 11px;
+  color: var(--primary);
+}
+
+.cl-currency-arrow {
+  right: 10px;
+  color: var(--text-secondary);
+}
+
+/* Findings toolbar */
+
+.cl-findings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.cl-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.cl-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.cl-search-input {
+  width: 100%;
+  padding: 0 12px 0 38px;
+}
+
+.cl-search-input::placeholder {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.cl-filter-select {
+  flex: 1 1 170px;
+  max-width: 100%;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.cl-reset-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 78px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.cl-reset-button:hover {
+  background: var(--surface-hover);
+  color: var(--primary);
+}
+
+/* Finding details action */
+
+.cl-details-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--primary);
+}
+
+.cl-details-button:hover {
+  background: var(--primary-soft);
+}
+
+/* Narrow screens */
+
+@media (max-width: 640px) {
+  .cl-findings-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cl-search-field,
+  .cl-filter-select,
+  .cl-reset-button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Financial findings toolbar — responsive refinement */
+
+.cl-findings-toolbar {
+  display: grid;
+  grid-template-columns:
+    minmax(220px, 1fr)
+    minmax(180px, 210px)
+    minmax(155px, 180px)
+    84px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.cl-findings-toolbar > * {
+  min-width: 0;
+  width: 100%;
+}
+
+.cl-findings-toolbar .cl-control {
+  height: 42px;
+  border-radius: 8px;
+}
+
+.cl-search-field {
+  min-width: 0;
+}
+
+.cl-search-input {
+  font-size: 13px;
+}
+
+.cl-search-input::placeholder {
+  font-size: 13px;
+}
+
+.cl-filter-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cl-filter-trigger > svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.cl-filter-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cl-filter-trigger[data-state="open"] {
+  border-color: var(--primary);
+}
+
+.cl-filter-menu {
+  z-index: 100;
+  min-width: var(--radix-select-trigger-width);
+  max-width: var(--radix-select-content-available-width);
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+.cl-filter-viewport {
+  padding: 5px;
+}
+
+.cl-filter-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 32px 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.cl-filter-option[data-highlighted] {
+  background: var(--surface-hover);
+}
+
+.cl-filter-option[data-state="checked"] {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.cl-filter-check {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  align-items: center;
+}
+
+.cl-findings-toolbar .cl-reset-button {
+  min-width: 0;
+  padding: 0 12px;
+  background: var(--surface);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Tablet and smaller desktop windows */
+
+@media (max-width: 1200px) {
+  .cl-findings-toolbar {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      84px;
+  }
+
+  .cl-findings-toolbar .cl-search-field {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .cl-findings-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .cl-findings-toolbar .cl-search-field {
+    grid-column: auto;
+  }
+}
+
+/* Shared financial workspaces */
+
+.cl-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.cl-workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.cl-workspace-toolbar .cl-search-field {
+  flex: 1 1 280px;
+}
+
+.cl-workspace-toolbar .cl-filter-trigger {
+  flex: 0 1 210px;
+  min-width: 160px;
+}
+
+.cl-workspace-toolbar .cl-control {
+  height: 42px;
+}
+
+.cl-workspace-table {
+  width: 100%;
+  min-width: 740px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.cl-workspace-table th {
+  padding: 16px 20px;
+  background: var(--background);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cl-workspace-table td {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.cl-workspace-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.cl-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cl-record-details {
+  max-height: 400px;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cl-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: var(--background);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .cl-workspace-toolbar > * {
+    flex: 1 1 100% !important;
+    width: 100%;
+    min-width: 0 !important;
+  }
+}
