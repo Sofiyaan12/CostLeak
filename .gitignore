@@ -7,3 +7,12 @@ __pycache__/
 data/raw/
 data/processed/
 reports/
+
+# Local investigation databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
