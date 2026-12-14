@@ -1,0 +1,251 @@
+transaction_id,invoice_id,payment_date,supplier_id,supplier_name,product_id,product_name,category,quantity,unit_price,total_amount,currency,department,payment_method,payment_status
+TXN-001252,INV-001252,2022-12-01,SUP-027,Supplier 027,PRD-002,Printer Paper,Office Supplies,48,237.50,11400.00,INR,Logistics,Cheque,Paid
+TXN-005383,INV-005383,2022-12-02,SUP-011,Supplier 011,PRD-008,LED Light,Electrical,15,357.00,5355.00,INR,Operations,Cheque,Paid
+TXN-004433,INV-004433,2022-12-03,SUP-023,Supplier 023,PRD-006,Shipping Tape,Packaging,77,59.40,4573.80,INR,Logistics,Cheque,Paid
+TXN-006616,INV-006616,2022-12-04,SUP-030,Supplier 030,PRD-008,LED Light,Electrical,99,325.50,32224.50,INR,IT,Cheque,Paid
+TXN-003670,INV-003670,2022-12-05,SUP-015,Supplier 015,PRD-003,Safety Gloves,Safety,11,163.50,1798.50,INR,IT,UPI,Paid
+TXN-002279,INV-002279,2022-12-06,SUP-031,Supplier 031,PRD-002,Printer Paper,Office Supplies,64,270.00,17280.00,INR,Finance,Bank Transfer,Paid
+TXN-007857,INV-007857,2022-12-07,SUP-011,Supplier 011,PRD-001,Packaging Box,Packaging,88,19.60,1724.80,INR,Finance,UPI,Paid
+TXN-009425,INV-009425,2022-12-08,SUP-038,Supplier 038,PRD-008,LED Light,Electrical,91,315.00,28665.00,INR,Logistics,Cheque,Paid
+TXN-007259,INV-007259,2022-12-09,SUP-035,Supplier 035,PRD-008,LED Light,Electrical,55,378.00,20790.00,INR,IT,UPI,Paid
+TXN-008042,INV-008042,2022-12-10,SUP-012,Supplier 012,PRD-008,LED Light,Electrical,79,385.00,30415.00,INR,Logistics,Cheque,Paid
+TXN-002477,INV-002477,2022-12-11,SUP-039,Supplier 039,PRD-002,Printer Paper,Office Supplies,17,265.00,4505.00,INR,IT,Cheque,Paid
+TXN-003385,INV-003385,2022-12-12,SUP-046,Supplier 046,PRD-003,Safety Gloves,Safety,12,157.50,1890.00,INR,Logistics,Cheque,Paid
+TXN-000040,INV-000040,2022-12-13,SUP-006,Supplier 006,PRD-001,Packaging Box,Packaging,97,19.40,1881.80,INR,Logistics,UPI,Paid
+ZZZ-INT-DUP-0094,INV-005019,2022-12-14,SUP-042,Supplier 042,PRD-006,Shipping Tape,Packaging,92,64.80,5961.60,INR,Finance,Bank Transfer,Paid
+TXN-008270,INV-008270,2022-12-15,SUP-028,Supplier 028,PRD-005,USB Cable,Electronics,22,130.80,2877.60,INR,Finance,Bank Transfer,Paid
+TXN-004685,INV-004685,2022-12-16,SUP-047,Supplier 047,PRD-003,Safety Gloves,Safety,18,144.00,2592.00,INR,IT,Cheque,Paid
+TXN-002138,INV-002138,2022-12-17,SUP-008,Supplier 008,PRD-006,Shipping Tape,Packaging,23,61.80,1421.40,INR,Logistics,Cheque,Paid
+TXN-001152,INV-001152,2022-12-18,SUP-012,Supplier 012,PRD-004,Cleaning Liquid,Maintenance,49,178.20,8731.80,INR,Logistics,Bank Transfer,Paid
+REC-TXN-029-01,REC-INV-029-01,2022-12-19,REC-SUP-029,Subscription Vendor 029,SUB-029,Business Service 29,Subscription - Unique Service 29,1,3943.00,3943.00,INR,IT,Bank Transfer,Paid
+TXN-002429,INV-002429,2022-12-20,SUP-045,Supplier 045,PRD-005,USB Cable,Electronics,32,111.60,3571.20,INR,Finance,UPI,Paid
+TXN-003707,INV-003707,2022-12-21,SUP-031,Supplier 031,PRD-005,USB Cable,Electronics,72,123.60,8899.20,INR,Logistics,Bank Transfer,Paid
+TXN-001643,INV-001643,2022-12-22,SUP-012,Supplier 012,PRD-007,Office Chair,Furniture,69,4410.00,304290.00,INR,Logistics,Cheque,Paid
+TXN-002291,INV-002291,2022-12-23,SUP-042,Supplier 042,PRD-007,Office Chair,Furniture,4,4815.00,19260.00,INR,Operations,Bank Transfer,Paid
+TXN-008006,INV-008006,2022-12-24,SUP-048,Supplier 048,PRD-007,Office Chair,Furniture,83,4050.00,336150.00,INR,Administration,Bank Transfer,Paid
+TXN-004581,INV-004581,2022-12-25,SUP-039,Supplier 039,PRD-005,USB Cable,Electronics,91,132.00,12012.00,INR,Administration,UPI,Paid
+TXN-008304,INV-008304,2022-12-26,SUP-019,Supplier 019,PRD-008,LED Light,Electrical,57,374.50,21346.50,INR,Operations,UPI,Paid
+TXN-008661,INV-008661,2022-12-27,SUP-018,Supplier 018,PRD-001,Packaging Box,Packaging,61,18.00,1098.00,INR,Finance,Cheque,Paid
+TXN-006480,INV-006480,2022-12-28,SUP-044,Supplier 044,PRD-008,LED Light,Electrical,44,336.00,14784.00,INR,Operations,UPI,Paid
+REC-TXN-021-04,REC-INV-021-04,2022-12-01,REC-SUP-021,Subscription Vendor 021,SUB-021,Business Service 21,Subscription - Unique Service 21,1,28789.00,28789.00,INR,Sales,Bank Transfer,Paid
+TXN-008710,INV-008710,2022-12-02,SUP-007,Supplier 007,PRD-004,Cleaning Liquid,Maintenance,39,180.00,7020.00,INR,Logistics,UPI,Paid
+TXN-001771,INV-001771,2022-12-03,SUP-014,Supplier 014,PRD-001,Packaging Box,Packaging,96,19.20,1843.20,INR,Administration,Bank Transfer,Paid
+TXN-006617,INV-006617,2022-12-04,SUP-035,Supplier 035,PRD-003,Safety Gloves,Safety,34,159.00,5406.00,INR,Administration,Bank Transfer,Paid
+TXN-000694,INV-000694,2022-12-05,SUP-046,Supplier 046,PRD-006,Shipping Tape,Packaging,15,60.60,909.00,INR,Logistics,Cheque,Paid
+TXN-005328,INV-005328,2022-12-06,SUP-021,Supplier 021,PRD-005,USB Cable,Electronics,99,111.60,11048.40,INR,Logistics,Bank Transfer,Paid
+TXN-007963,INV-007963,2022-12-07,SUP-030,Supplier 030,PRD-003,Safety Gloves,Safety,7,156.00,1092.00,INR,IT,UPI,Paid
+TXN-001989,INV-001989,2022-12-08,SUP-039,Supplier 039,PRD-003,Safety Gloves,Safety,34,234.63,7977.42,INR,IT,Bank Transfer,Paid
+ZZZ-INT-DUP-0057,INV-004657,2022-12-09,SUP-041,Supplier 041,PRD-005,USB Cable,Electronics,45,109.20,4914.00,INR,Administration,UPI,Paid
+TXN-003967,INV-003967,2022-12-10,SUP-044,Supplier 044,PRD-007,Office Chair,Furniture,93,4680.00,435240.00,INR,Logistics,UPI,Paid
+TXN-007778,INV-007778,2022-12-11,SUP-005,Supplier 005,PRD-001,Packaging Box,Packaging,28,20.80,582.40,INR,Finance,Bank Transfer,Paid
+TXN-009010,INV-009010,2022-12-12,SUP-036,Supplier 036,PRD-008,LED Light,Electrical,2,367.50,735.00,INR,Administration,Bank Transfer,Paid
+TXN-006229,INV-006229,2022-12-13,SUP-035,Supplier 035,PRD-001,Packaging Box,Packaging,14,19.60,274.40,INR,Administration,Cheque,Paid
+TXN-006171,INV-006171,2022-12-14,SUP-008,Supplier 008,PRD-005,USB Cable,Electronics,26,111.60,2901.60,INR,IT,UPI,Paid
+TXN-003316,INV-003316,2022-12-15,SUP-046,Supplier 046,PRD-006,Shipping Tape,Packaging,25,54.60,1365.00,INR,Administration,Bank Transfer,Paid
+TXN-009978,INV-009978,2022-12-16,SUP-043,Supplier 043,PRD-008,LED Light,Electrical,39,374.50,14605.50,INR,Administration,UPI,Paid
+TXN-005562,INV-005562,2022-12-17,SUP-040,Supplier 040,PRD-004,Cleaning Liquid,Maintenance,84,171.00,14364.00,INR,Logistics,UPI,Paid
+REC-TXN-050-07,REC-INV-050-07,2022-12-18,REC-SUP-050,Subscription Vendor 050,SUB-050,Business Service 50,Subscription - Unique Service 50,1,21068.00,21068.00,INR,HR,Bank Transfer,Paid
+TXN-003672,INV-003672,2022-12-19,SUP-046,Supplier 046,PRD-001,Packaging Box,Packaging,89,21.00,1869.00,INR,Administration,Cheque,Paid
+TXN-002360,INV-002360,2022-12-20,SUP-001,Supplier 001,PRD-001,Packaging Box,Packaging,42,20.40,856.80,INR,Operations,Cheque,Paid
+REC-TXN-049-03,REC-INV-049-03,2022-12-21,REC-SUP-049,Subscription Vendor 049,SUB-049,Business Service 49,Subscription - Unique Service 49,1,29918.00,29918.00,INR,Finance,Bank Transfer,Paid
+TXN-006102,INV-006102,2022-12-22,SUP-043,Supplier 043,PRD-002,Printer Paper,Office Supplies,48,262.50,12600.00,INR,Finance,Cheque,Paid
+TXN-005381,INV-005381,2023-12-23,SUP-012,Supplier 012,PRD-002,Printer Paper,Office Supplies,5,227.50,1137.50,INR,Administration,Bank Transfer,Paid
+TXN-002339,INV-002339,2023-12-24,SUP-048,Supplier 048,PRD-007,Office Chair,Furniture,34,4545.00,154530.00,INR,Logistics,UPI,Paid
+TXN-004314,INV-004314,2023-12-25,SUP-043,Supplier 043,PRD-006,Shipping Tape,Packaging,30,60.00,1800.00,INR,Administration,Cheque,Paid
+TXN-005960,INV-005960,2023-12-26,SUP-044,Supplier 044,PRD-002,Printer Paper,Office Supplies,89,267.50,23807.50,INR,Logistics,UPI,Paid
+TXN-007280,INV-007280,2023-12-27,SUP-025,Supplier 025,PRD-006,Shipping Tape,Packaging,63,63.00,3969.00,INR,IT,Bank Transfer,Paid
+TXN-004564,INV-004564,2023-12-28,SUP-009,Supplier 009,PRD-007,Office Chair,Furniture,85,4770.00,405450.00,INR,Finance,UPI,Paid
+TXN-003379,INV-003379,2023-12-01,SUP-031,Supplier 031,PRD-006,Shipping Tape,Packaging,89,58.20,5179.80,INR,Finance,Bank Transfer,Paid
+TXN-007258,INV-007258,2023-12-02,SUP-032,Supplier 032,PRD-001,Packaging Box,Packaging,70,21.80,1526.00,INR,Operations,Cheque,Paid
+TXN-008480,INV-008480,2023-12-03,SUP-043,Supplier 043,PRD-005,USB Cable,Electronics,40,118.80,4752.00,INR,Administration,Bank Transfer,Paid
+TXN-009617,INV-009617,2023-12-04,SUP-046,Supplier 046,PRD-004,Cleaning Liquid,Maintenance,67,169.20,11336.40,INR,Administration,Cheque,Paid
+TXN-004470,INV-004470,2023-12-05,SUP-036,Supplier 036,PRD-008,LED Light,Electrical,89,315.00,28035.00,INR,IT,UPI,Paid
+TXN-008870,INV-008870,2023-12-06,SUP-018,Supplier 018,PRD-003,Safety Gloves,Safety,98,139.50,13671.00,INR,Operations,Cheque,Paid
+TXN-007619,INV-007619,2023-12-07,SUP-005,Supplier 005,PRD-003,Safety Gloves,Safety,82,139.50,11439.00,INR,Finance,UPI,Paid
+TXN-000015,INV-000015,2023-12-08,SUP-003,Supplier 003,PRD-004,Cleaning Liquid,Maintenance,41,183.60,7527.60,INR,Operations,Bank Transfer,Paid
+TXN-000826,INV-000826,2023-12-09,SUP-050,Supplier 050,PRD-008,LED Light,Electrical,47,378.00,17766.00,INR,Logistics,UPI,Paid
+TXN-003060,INV-003060,2023-12-10,SUP-014,Supplier 014,PRD-001,Packaging Box,Packaging,4,20.60,82.40,INR,Finance,Bank Transfer,Paid
+TXN-005549,INV-005549,2023-12-11,SUP-005,Supplier 005,PRD-008,LED Light,Electrical,33,371.00,12243.00,INR,Logistics,UPI,Paid
+REC-TXN-011-08,REC-INV-011-08,2023-12-12,REC-SUP-011,Subscription Vendor 011,SUB-011,Accounting Platform A,Subscription - Accounting,1,15723.00,15723.00,INR,Finance,Bank Transfer,Paid
+TXN-000882,INV-000882,2023-12-13,SUP-045,Supplier 045,PRD-008,LED Light,Electrical,86,360.50,31003.00,INR,Finance,Bank Transfer,Paid
+TXN-003130,INV-003130,2023-12-14,SUP-020,Supplier 020,PRD-008,LED Light,Electrical,65,357.00,23205.00,INR,IT,Cheque,Paid
+TXN-001824,INV-001824,2023-12-15,SUP-030,Supplier 030,PRD-001,Packaging Box,Packaging,37,18.80,695.60,INR,Operations,Cheque,Paid
+TXN-008172,INV-008172,2023-12-16,SUP-019,Supplier 019,PRD-003,Safety Gloves,Safety,80,165.00,13200.00,INR,IT,UPI,Paid
+TXN-008384,INV-008384,2023-12-17,SUP-011,Supplier 011,PRD-001,Packaging Box,Packaging,93,20.40,1897.20,INR,Finance,Cheque,Paid
+TXN-007491,INV-007491,2023-12-18,SUP-049,Supplier 049,PRD-001,Packaging Box,Packaging,1,19.60,19.60,INR,Operations,Bank Transfer,Paid
+TXN-009227,INV-009227,2023-12-19,SUP-043,Supplier 043,PRD-007,Office Chair,Furniture,90,4770.00,429300.00,INR,Operations,Bank Transfer,Paid
+TXN-000160,INV-000160,2023-12-20,SUP-009,Supplier 009,PRD-001,Packaging Box,Packaging,65,21.60,1404.00,INR,Operations,UPI,Paid
+TXN-009847,INV-009847,2023-12-21,SUP-034,Supplier 034,PRD-005,USB Cable,Electronics,33,129.60,4276.80,INR,Logistics,Bank Transfer,Paid
+TXN-002142,INV-002142,2023-12-22,SUP-017,Supplier 017,PRD-006,Shipping Tape,Packaging,55,60.00,3300.00,INR,IT,Bank Transfer,Paid
+TXN-008908,INV-008908,2023-12-23,SUP-036,Supplier 036,PRD-001,Packaging Box,Packaging,67,20.20,1353.40,INR,Administration,Cheque,Paid
+TXN-009799,INV-009799,2023-12-24,SUP-005,Supplier 005,PRD-001,Packaging Box,Packaging,73,18.40,1343.20,INR,IT,Bank Transfer,Paid
+TXN-003934,INV-003934,2023-12-25,SUP-006,Supplier 006,PRD-001,Packaging Box,Packaging,64,21.80,1395.20,INR,Administration,Bank Transfer,Paid
+TXN-004840,INV-004840,2023-12-26,SUP-013,Supplier 013,PRD-007,Office Chair,Furniture,34,4230.00,143820.00,INR,Administration,Bank Transfer,Paid
+TXN-008651,INV-008651,2023-12-27,SUP-035,Supplier 035,PRD-004,Cleaning Liquid,Maintenance,33,165.60,5464.80,INR,Logistics,UPI,Paid
+REC-TXN-044-06,REC-INV-044-06,2023-12-28,REC-SUP-044,Subscription Vendor 044,SUB-044,Business Service 44,Subscription - Unique Service 44,1,13620.00,13620.00,INR,IT,Bank Transfer,Paid
+TXN-006706,INV-006706,2023-12-01,SUP-018,Supplier 018,PRD-006,Shipping Tape,Packaging,64,63.60,4070.40,INR,Operations,Cheque,Paid
+TXN-009490,INV-009490,2023-12-02,SUP-013,Supplier 013,PRD-004,Cleaning Liquid,Maintenance,3,198.00,594.00,INR,Operations,UPI,Paid
+TXN-007509,INV-007509,2023-12-03,SUP-032,Supplier 032,PRD-001,Packaging Box,Packaging,34,22.00,748.00,INR,IT,Cheque,Paid
+TXN-008053,INV-008053,2023-12-04,SUP-008,Supplier 008,PRD-008,LED Light,Electrical,5,357.00,1785.00,INR,Logistics,Bank Transfer,Paid
+TXN-001303,INV-001303,2023-12-05,SUP-028,Supplier 028,PRD-002,Printer Paper,Office Supplies,69,225.00,15525.00,INR,Logistics,Bank Transfer,Paid
+TXN-008351,INV-008351,2023-12-06,SUP-001,Supplier 001,PRD-005,USB Cable,Electronics,87,116.40,10126.80,INR,Operations,Cheque,Paid
+TXN-002686,INV-002686,2023-12-07,SUP-043,Supplier 043,PRD-006,Shipping Tape,Packaging,74,55.20,4084.80,INR,Finance,UPI,Paid
+TXN-000540,INV-000540,2023-12-08,SUP-005,Supplier 005,PRD-004,Cleaning Liquid,Maintenance,26,169.20,4399.20,INR,Operations,Bank Transfer,Paid
+TXN-006411,INV-006411,2023-12-09,SUP-025,Supplier 025,PRD-005,USB Cable,Electronics,46,132.00,6072.00,INR,Logistics,Cheque,Paid
+TXN-009138,INV-009138,2023-12-10,SUP-046,Supplier 046,PRD-003,Safety Gloves,Safety,8,135.00,1080.00,INR,IT,Bank Transfer,Paid
+TXN-004279,INV-004279,2023-12-11,SUP-032,Supplier 032,PRD-008,LED Light,Electrical,84,360.50,30282.00,INR,Operations,Cheque,Paid
+TXN-007916,INV-007916,2023-12-12,SUP-031,Supplier 031,PRD-002,Printer Paper,Office Supplies,67,237.50,15912.50,INR,IT,Cheque,Paid
+TXN-004878,INV-004878,2023-12-13,SUP-014,Supplier 014,PRD-001,Packaging Box,Packaging,66,18.00,1188.00,INR,IT,Bank Transfer,Paid
+TXN-007964,INV-007964,2023-12-14,SUP-022,Supplier 022,PRD-005,USB Cable,Electronics,93,112.80,10490.40,INR,Administration,UPI,Paid
+TXN-001489,INV-001489,2023-12-15,SUP-014,Supplier 014,PRD-005,USB Cable,Electronics,65,109.20,7098.00,INR,Operations,Bank Transfer,Paid
+TXN-006993,INV-006993,2023-12-16,SUP-010,Supplier 010,PRD-008,LED Light,Electrical,96,350.00,33600.00,INR,Finance,Cheque,Paid
+TXN-002643,INV-002643,2024-12-17,SUP-011,Supplier 011,PRD-004,Cleaning Liquid,Maintenance,82,196.20,16088.40,INR,Operations,UPI,Paid
+TXN-003362,INV-003362,2024-12-18,SUP-018,Supplier 018,PRD-005,USB Cable,Electronics,88,132.00,11616.00,INR,Logistics,Bank Transfer,Paid
+TXN-003740,INV-003740,2024-12-19,SUP-033,Supplier 033,PRD-006,Shipping Tape,Packaging,9,63.00,567.00,INR,IT,Bank Transfer,Paid
+TXN-006669,INV-006669,2024-12-20,SUP-013,Supplier 013,PRD-004,Cleaning Liquid,Maintenance,88,189.00,16632.00,INR,Operations,Cheque,Paid
+TXN-007656,INV-007656,2024-12-21,SUP-001,Supplier 001,PRD-006,Shipping Tape,Packaging,83,62.40,5179.20,INR,IT,Cheque,Paid
+TXN-002363,INV-002363,2024-12-22,SUP-037,Supplier 037,PRD-006,Shipping Tape,Packaging,23,62.40,1435.20,INR,Finance,Cheque,Paid
+TXN-007633,INV-007633,2024-12-23,SUP-026,Supplier 026,PRD-003,Safety Gloves,Safety,19,163.50,3106.50,INR,Operations,UPI,Paid
+TXN-006700,INV-006700,2024-12-24,SUP-003,Supplier 003,PRD-008,LED Light,Electrical,41,343.00,14063.00,INR,Logistics,Bank Transfer,Paid
+TXN-008838,INV-008838,2024-12-25,SUP-011,Supplier 011,PRD-005,USB Cable,Electronics,12,108.00,1296.00,INR,Finance,Bank Transfer,Paid
+TXN-006066,INV-006066,2024-12-26,SUP-019,Supplier 019,PRD-004,Cleaning Liquid,Maintenance,96,181.80,17452.80,INR,Logistics,Bank Transfer,Paid
+TXN-008554,INV-008554,2024-12-27,SUP-031,Supplier 031,PRD-002,Printer Paper,Office Supplies,26,235.00,6110.00,INR,IT,Bank Transfer,Paid
+TXN-000197,INV-000197,2024-12-28,SUP-015,Supplier 015,PRD-004,Cleaning Liquid,Maintenance,43,169.20,7275.60,INR,Operations,UPI,Paid
+TXN-002642,INV-002642,2024-12-01,SUP-030,Supplier 030,PRD-005,USB Cable,Electronics,32,124.80,3993.60,INR,Operations,Cheque,Paid
+TXN-009826,INV-009826,2024-12-02,SUP-006,Supplier 006,PRD-008,LED Light,Electrical,97,360.50,34968.50,INR,Finance,Cheque,Paid
+TXN-006138,INV-006138,2024-12-03,SUP-044,Supplier 044,PRD-003,Safety Gloves,Safety,11,165.00,1815.00,INR,IT,Bank Transfer,Paid
+TXN-000139,INV-000139,2024-12-04,SUP-039,Supplier 039,PRD-006,Shipping Tape,Packaging,33,54.00,1782.00,INR,Finance,Cheque,Paid
+TXN-005613,INV-005613,2024-12-05,SUP-005,Supplier 005,PRD-005,USB Cable,Electronics,93,108.00,10044.00,INR,Administration,Bank Transfer,Paid
+TXN-000033,INV-000033,2024-12-06,SUP-022,Supplier 022,PRD-001,Packaging Box,Packaging,10,21.20,212.00,INR,IT,Cheque,Paid
+TXN-005998,INV-005998,2024-12-07,SUP-010,Supplier 010,PRD-004,Cleaning Liquid,Maintenance,6,178.20,1069.20,INR,Operations,Cheque,Paid
+TXN-007919,INV-007919,2024-12-08,SUP-033,Supplier 033,PRD-004,Cleaning Liquid,Maintenance,93,162.00,15066.00,INR,Finance,UPI,Paid
+TXN-001568,INV-001568,2024-12-09,SUP-006,Supplier 006,PRD-008,LED Light,Electrical,712,350.00,249200.00,INR,Administration,Cheque,Paid
+TXN-002321,INV-002321,2024-12-10,SUP-047,Supplier 047,PRD-001,Packaging Box,Packaging,59,19.60,1156.40,INR,IT,UPI,Paid
+TXN-004455,INV-004455,2024-12-11,SUP-014,Supplier 014,PRD-006,Shipping Tape,Packaging,68,56.40,3835.20,INR,Operations,Bank Transfer,Paid
+TXN-004026,INV-004026,2024-12-12,SUP-014,Supplier 014,PRD-001,Packaging Box,Packaging,67,21.60,1447.20,INR,IT,Bank Transfer,Paid
+TXN-007646,INV-007646,2024-12-13,SUP-041,Supplier 041,PRD-008,LED Light,Electrical,74,332.50,24605.00,INR,Logistics,UPI,Paid
+TXN-006512,INV-006512,2024-12-14,SUP-011,Supplier 011,PRD-001,Packaging Box,Packaging,90,19.60,1764.00,INR,Administration,Bank Transfer,Paid
+TXN-001457,INV-001457,2024-12-15,SUP-017,Supplier 017,PRD-004,Cleaning Liquid,Maintenance,83,165.60,13744.80,INR,Operations,UPI,Paid
+TXN-006079,INV-006079,2024-12-16,SUP-018,Supplier 018,PRD-005,USB Cable,Electronics,14,109.20,1528.80,INR,Operations,UPI,Paid
+TXN-002652,INV-002652,2024-12-17,SUP-029,Supplier 029,PRD-004,Cleaning Liquid,Maintenance,33,189.00,6237.00,INR,Logistics,Cheque,Paid
+TXN-006454,INV-006454,2024-12-18,SUP-014,Supplier 014,PRD-003,Safety Gloves,Safety,10,286.56,2865.60,INR,Logistics,Cheque,Paid
+TXN-009831,INV-009831,2024-12-19,SUP-046,Supplier 046,PRD-003,Safety Gloves,Safety,21,144.00,3024.00,INR,Finance,UPI,Paid
+TXN-004616,INV-004616,2024-12-20,SUP-013,Supplier 013,PRD-006,Shipping Tape,Packaging,11,55.80,613.80,INR,Finance,Bank Transfer,Paid
+TXN-003553,INV-003553,2024-12-21,SUP-028,Supplier 028,PRD-007,Office Chair,Furniture,76,4455.00,338580.00,INR,Logistics,Cheque,Paid
+TXN-003154,INV-003154,2024-12-22,SUP-007,Supplier 007,PRD-001,Packaging Box,Packaging,61,21.60,1317.60,INR,Logistics,UPI,Paid
+TXN-004832,INV-004832,2024-12-23,SUP-027,Supplier 027,PRD-005,USB Cable,Electronics,99,120.00,11880.00,INR,Operations,UPI,Paid
+TXN-006609,INV-006609,2024-12-24,SUP-002,Supplier 002,PRD-005,USB Cable,Electronics,56,112.80,6316.80,INR,Operations,UPI,Paid
+TXN-009279,INV-009279,2024-12-25,SUP-028,Supplier 028,PRD-003,Safety Gloves,Safety,83,154.50,12823.50,INR,Finance,Bank Transfer,Paid
+TXN-002936,INV-002936,2024-12-26,SUP-007,Supplier 007,PRD-008,LED Light,Electrical,88,343.00,30184.00,INR,Administration,Bank Transfer,Paid
+TXN-002260,INV-002260,2024-12-27,SUP-026,Supplier 026,PRD-008,LED Light,Electrical,26,336.00,8736.00,INR,Administration,Bank Transfer,Paid
+TXN-008961,INV-008961,2024-12-28,SUP-037,Supplier 037,PRD-008,LED Light,Electrical,73,367.50,26827.50,INR,Finance,UPI,Paid
+TXN-005167,INV-005167,2024-12-01,SUP-038,Supplier 038,PRD-005,USB Cable,Electronics,5,127.20,636.00,INR,Administration,Cheque,Paid
+TXN-000848,INV-000848,2024-12-02,SUP-014,Supplier 014,PRD-008,LED Light,Electrical,44,360.50,15862.00,INR,Logistics,UPI,Paid
+TXN-001002,INV-001002,2024-12-03,SUP-026,Supplier 026,PRD-002,Printer Paper,Office Supplies,736,232.50,171120.00,INR,Administration,Cheque,Paid
+TXN-005086,INV-005086,2024-12-04,SUP-012,Supplier 012,PRD-002,Printer Paper,Office Supplies,39,275.00,10725.00,INR,Logistics,Cheque,Paid
+TXN-003323,INV-003323,2024-12-05,SUP-008,Supplier 008,PRD-004,Cleaning Liquid,Maintenance,4,176.40,705.60,INR,Administration,UPI,Paid
+TXN-004676,INV-004676,2024-12-06,SUP-050,Supplier 050,PRD-002,Printer Paper,Office Supplies,75,230.00,17250.00,INR,IT,Cheque,Paid
+TXN-005051,INV-005051,2024-12-07,SUP-022,Supplier 022,PRD-006,Shipping Tape,Packaging,4,63.00,252.00,INR,Logistics,Cheque,Paid
+TXN-003971,INV-003971,2024-12-08,SUP-027,Supplier 027,PRD-003,Safety Gloves,Safety,90,150.00,13500.00,INR,Finance,UPI,Paid
+TXN-008083,INV-008083,2024-12-09,SUP-028,Supplier 028,PRD-005,USB Cable,Electronics,71,129.60,9201.60,INR,Finance,Cheque,Paid
+TXN-002538,INV-002538,2024-12-10,SUP-048,Supplier 048,PRD-006,Shipping Tape,Packaging,82,60.60,4969.20,INR,Finance,Cheque,Paid
+TXN-000819,INV-000819,2025-11-11,SUP-036,Supplier 036,PRD-006,Shipping Tape,Packaging,72,58.80,4233.60,INR,Operations,UPI,Paid
+TXN-000709,INV-000709,2025-11-12,SUP-034,Supplier 034,PRD-006,Shipping Tape,Packaging,29,57.00,1653.00,INR,Operations,Cheque,Paid
+REC-TXN-031-02,REC-INV-031-02,2025-11-13,REC-SUP-031,Subscription Vendor 031,SUB-031,Business Service 31,Subscription - Unique Service 31,1,11387.00,11387.00,INR,Operations,Bank Transfer,Paid
+TXN-009164,INV-009164,2025-11-14,SUP-016,Supplier 016,PRD-006,Shipping Tape,Packaging,9,57.00,513.00,INR,Operations,Cheque,Paid
+TXN-002947,INV-002947,2025-11-15,SUP-025,Supplier 025,PRD-005,USB Cable,Electronics,100,110.40,11040.00,INR,Operations,Cheque,Paid
+REC-TXN-036-07,REC-INV-036-07,2025-11-16,REC-SUP-036,Subscription Vendor 036,SUB-036,Business Service 36,Subscription - Unique Service 36,1,20436.00,20436.00,INR,Operations,Bank Transfer,Paid
+TXN-001562,INV-001562,2025-11-17,SUP-046,Supplier 046,PRD-004,Cleaning Liquid,Maintenance,19,190.80,3625.20,INR,Administration,Bank Transfer,Paid
+TXN-007946,INV-007946,2025-11-18,SUP-018,Supplier 018,PRD-004,Cleaning Liquid,Maintenance,92,180.00,16560.00,INR,Logistics,Cheque,Paid
+TXN-008756,INV-008756,2025-11-19,SUP-040,Supplier 040,PRD-004,Cleaning Liquid,Maintenance,4,162.00,648.00,INR,Administration,Cheque,Paid
+REC-TXN-032-08,REC-INV-032-08,2025-11-20,REC-SUP-032,Subscription Vendor 032,SUB-032,Business Service 32,Subscription - Unique Service 32,1,23910.00,23910.00,INR,IT,Bank Transfer,Paid
+TXN-006555,INV-006555,2025-11-21,SUP-001,Supplier 001,PRD-007,Office Chair,Furniture,83,4725.00,392175.00,INR,Logistics,Bank Transfer,Paid
+TXN-001111,INV-001111,2025-11-22,SUP-030,Supplier 030,PRD-001,Packaging Box,Packaging,60,18.80,1128.00,INR,Logistics,Bank Transfer,Paid
+TXN-006099,INV-006099,2025-11-23,SUP-013,Supplier 013,PRD-002,Printer Paper,Office Supplies,28,240.00,6720.00,INR,Logistics,UPI,Paid
+TXN-001075,INV-001075,2025-11-24,SUP-020,Supplier 020,PRD-001,Packaging Box,Packaging,13,20.80,270.40,INR,Finance,Cheque,Paid
+TXN-005129,INV-005129,2025-11-25,SUP-032,Supplier 032,PRD-001,Packaging Box,Packaging,99,21.20,2098.80,INR,Administration,Bank Transfer,Paid
+TXN-000854,INV-000854,2025-11-26,SUP-021,Supplier 021,PRD-005,USB Cable,Electronics,21,132.00,2772.00,INR,Administration,Cheque,Paid
+TXN-003607,INV-003607,2025-11-27,SUP-007,Supplier 007,PRD-001,Packaging Box,Packaging,66,21.60,1425.60,INR,IT,UPI,Paid
+TXN-006989,INV-006989,2025-11-28,SUP-033,Supplier 033,PRD-006,Shipping Tape,Packaging,89,63.00,5607.00,INR,IT,Bank Transfer,Paid
+TXN-003824,INV-003824,2025-11-01,SUP-020,Supplier 020,PRD-006,Shipping Tape,Packaging,30,63.60,1908.00,INR,Finance,UPI,Paid
+REC-TXN-027-03,REC-INV-027-03,2025-11-02,REC-SUP-027,Subscription Vendor 027,SUB-027,Business Service 27,Subscription - Unique Service 27,1,12683.00,12683.00,INR,Operations,Bank Transfer,Paid
+TXN-003040,INV-003040,2025-11-03,SUP-006,Supplier 006,PRD-002,Printer Paper,Office Supplies,37,225.00,8325.00,INR,Logistics,Cheque,Paid
+TXN-006417,INV-006417,2025-11-04,SUP-029,Supplier 029,PRD-004,Cleaning Liquid,Maintenance,96,180.00,17280.00,INR,Finance,Cheque,Paid
+TXN-002177,INV-002177,2025-11-05,SUP-011,Supplier 011,PRD-004,Cleaning Liquid,Maintenance,73,198.00,14454.00,INR,Operations,UPI,Paid
+TXN-002979,INV-002979,2025-11-06,SUP-026,Supplier 026,PRD-006,Shipping Tape,Packaging,21,56.40,1184.40,INR,Administration,UPI,Paid
+TXN-007713,INV-007713,2025-11-07,SUP-001,Supplier 001,PRD-002,Printer Paper,Office Supplies,18,255.00,4590.00,INR,Finance,UPI,Paid
+TXN-000456,INV-000456,2025-11-08,SUP-046,Supplier 046,PRD-001,Packaging Box,Packaging,15,18.00,270.00,INR,Operations,Cheque,Paid
+TXN-009069,INV-009069,2025-11-09,SUP-036,Supplier 036,PRD-004,Cleaning Liquid,Maintenance,64,192.60,12326.40,INR,Operations,UPI,Paid
+TXN-003269,INV-003269,2025-11-10,SUP-026,Supplier 026,PRD-001,Packaging Box,Packaging,37,21.80,806.60,INR,IT,Cheque,Paid
+TXN-007462,INV-007462,2025-11-11,SUP-043,Supplier 043,PRD-003,Safety Gloves,Safety,29,163.50,4741.50,INR,Logistics,UPI,Paid
+TXN-009805,INV-009805,2025-11-12,SUP-013,Supplier 013,PRD-005,USB Cable,Electronics,45,110.40,4968.00,INR,IT,Bank Transfer,Paid
+TXN-001046,INV-001046,2025-11-13,SUP-030,Supplier 030,PRD-007,Office Chair,Furniture,99,4365.00,432135.00,INR,Administration,Bank Transfer,Paid
+TXN-007829,INV-007829,2025-11-14,SUP-017,Supplier 017,PRD-007,Office Chair,Furniture,60,4815.00,288900.00,INR,Logistics,Bank Transfer,Paid
+TXN-006314,INV-006314,2025-11-15,SUP-045,Supplier 045,PRD-001,Packaging Box,Packaging,27,18.00,486.00,INR,IT,Bank Transfer,Paid
+TXN-005111,INV-005111,2025-11-16,SUP-033,Supplier 033,PRD-008,LED Light,Electrical,63,339.50,21388.50,INR,IT,UPI,Paid
+TXN-002709,INV-002709,2025-11-17,SUP-030,Supplier 030,PRD-001,Packaging Box,Packaging,93,21.60,2008.80,INR,IT,Cheque,Paid
+TXN-005244,INV-005244,2025-11-18,SUP-024,Supplier 024,PRD-003,Safety Gloves,Safety,42,141.00,5922.00,INR,Operations,UPI,Paid
+TXN-003857,INV-003857,2025-11-19,SUP-035,Supplier 035,PRD-001,Packaging Box,Packaging,29,21.60,626.40,INR,Logistics,UPI,Paid
+TXN-007514,INV-007514,2025-11-20,SUP-012,Supplier 012,PRD-006,Shipping Tape,Packaging,27,65.40,1765.80,INR,Logistics,Bank Transfer,Paid
+TXN-002079,INV-002079,2025-11-21,SUP-046,Supplier 046,PRD-005,USB Cable,Electronics,19,123.60,2348.40,INR,Logistics,UPI,Paid
+TXN-005630,INV-005630,2025-11-22,SUP-032,Supplier 032,PRD-001,Packaging Box,Packaging,97,18.20,1765.40,INR,Administration,Bank Transfer,Paid
+TXN-000207,INV-000207,2025-11-23,SUP-007,Supplier 007,PRD-007,Office Chair,Furniture,90,4185.00,376650.00,INR,Administration,Cheque,Paid
+REC-TXN-022-11,REC-INV-022-11,2025-11-24,REC-SUP-022,Subscription Vendor 022,SUB-022,Business Service 22,Subscription - Unique Service 22,1,3456.00,3456.00,INR,IT,Bank Transfer,Paid
+TXN-003103,INV-003103,2025-11-25,SUP-008,Supplier 008,PRD-007,Office Chair,Furniture,46,4635.00,213210.00,INR,Logistics,Cheque,Paid
+TXN-003821,INV-003821,2025-11-26,SUP-030,Supplier 030,PRD-001,Packaging Box,Packaging,27,18.20,491.40,INR,Logistics,Bank Transfer,Paid
+TXN-009519,INV-009519,2025-11-27,SUP-048,Supplier 048,PRD-005,USB Cable,Electronics,30,108.00,3240.00,INR,IT,UPI,Paid
+TXN-008222,INV-008222,2025-11-28,SUP-003,Supplier 003,PRD-002,Printer Paper,Office Supplies,49,225.00,11025.00,INR,Logistics,UPI,Paid
+TXN-005308,INV-005308,2025-11-01,SUP-020,Supplier 020,PRD-007,Office Chair,Furniture,19,4860.00,92340.00,INR,Finance,Cheque,Paid
+TXN-004138,INV-004138,2025-11-02,SUP-044,Supplier 044,PRD-001,Packaging Box,Packaging,83,20.60,1709.80,INR,IT,Cheque,Paid
+TXN-006553,INV-006553,2025-11-03,SUP-033,Supplier 033,PRD-008,LED Light,Electrical,34,332.50,11305.00,INR,Operations,Cheque,Paid
+TXN-006971,INV-006971,2025-11-04,SUP-034,Supplier 034,PRD-003,Safety Gloves,Safety,44,145.50,6402.00,INR,Operations,Bank Transfer,Paid
+TXN-006344,INV-006344,2025-12-05,SUP-039,Supplier 039,PRD-003,Safety Gloves,Safety,69,156.00,10764.00,INR,Finance,Cheque,Paid
+TXN-006504,INV-006504,2025-12-06,SUP-028,Supplier 028,PRD-008,LED Light,Electrical,40,350.00,14000.00,INR,Logistics,UPI,Paid
+TXN-007522,INV-007522,2025-12-07,SUP-007,Supplier 007,PRD-006,Shipping Tape,Packaging,38,61.20,2325.60,INR,Finance,Cheque,Paid
+TXN-003274,INV-003274,2025-12-08,SUP-023,Supplier 023,PRD-006,Shipping Tape,Packaging,98,58.20,5703.60,INR,Administration,UPI,Paid
+TXN-006141,INV-006141,2025-12-09,SUP-037,Supplier 037,PRD-005,USB Cable,Electronics,37,129.60,4795.20,INR,Administration,UPI,Paid
+REC-TXN-017-11,REC-INV-017-11,2025-12-10,REC-SUP-017,Subscription Vendor 017,SUB-017,Document Management Platform A,Subscription - Document Management,1,19366.00,19366.00,INR,IT,Bank Transfer,Paid
+TXN-003925,INV-003925,2025-12-11,SUP-013,Supplier 013,PRD-003,Safety Gloves,Safety,35,154.50,5407.50,INR,Logistics,UPI,Paid
+TXN-008598,INV-008598,2025-12-12,SUP-031,Supplier 031,PRD-001,Packaging Box,Packaging,57,22.00,1254.00,INR,IT,Cheque,Paid
+REC-TXN-032-05,REC-INV-032-05,2025-12-13,REC-SUP-032,Subscription Vendor 032,SUB-032,Business Service 32,Subscription - Unique Service 32,1,23910.00,23910.00,INR,IT,Bank Transfer,Paid
+TXN-003125,INV-003125,2025-12-14,SUP-035,Supplier 035,PRD-001,Packaging Box,Packaging,70,18.00,1260.00,INR,Logistics,Cheque,Paid
+TXN-007526,INV-007526,2025-12-15,SUP-007,Supplier 007,PRD-004,Cleaning Liquid,Maintenance,85,194.40,16524.00,INR,Operations,Bank Transfer,Paid
+TXN-001261,INV-001261,2025-12-16,SUP-016,Supplier 016,PRD-008,LED Light,Electrical,48,378.00,18144.00,INR,Logistics,Bank Transfer,Paid
+TXN-004257,INV-004257,2025-12-17,SUP-008,Supplier 008,PRD-008,LED Light,Electrical,77,357.00,27489.00,INR,Logistics,UPI,Paid
+TXN-007376,INV-007376,2025-12-18,SUP-008,Supplier 008,PRD-008,LED Light,Electrical,35,318.50,11147.50,INR,Logistics,UPI,Paid
+TXN-001619,INV-001619,2025-12-19,SUP-036,Supplier 036,PRD-005,USB Cable,Electronics,35,130.80,4578.00,INR,Operations,Bank Transfer,Paid
+TXN-004936,INV-004936,2025-12-20,SUP-015,Supplier 015,PRD-008,LED Light,Electrical,99,346.50,34303.50,INR,IT,Bank Transfer,Paid
+TXN-004261,INV-004261,2025-12-21,SUP-032,Supplier 032,PRD-007,Office Chair,Furniture,46,4905.00,225630.00,INR,Operations,UPI,Paid
+TXN-001504,INV-001504,2025-12-22,SUP-023,Supplier 023,PRD-002,Printer Paper,Office Supplies,42,237.50,9975.00,INR,Logistics,Cheque,Paid
+TXN-009019,INV-009019,2025-12-23,SUP-041,Supplier 041,PRD-004,Cleaning Liquid,Maintenance,23,190.80,4388.40,INR,Finance,Bank Transfer,Paid
+TXN-000592,INV-000592,2025-12-24,SUP-006,Supplier 006,PRD-002,Printer Paper,Office Supplies,86,252.50,21715.00,INR,Logistics,Cheque,Paid
+TXN-008620,INV-008620,2025-12-25,SUP-021,Supplier 021,PRD-008,LED Light,Electrical,16,381.50,6104.00,INR,Logistics,Cheque,Paid
+TXN-006486,INV-006486,2025-12-26,SUP-036,Supplier 036,PRD-001,Packaging Box,Packaging,84,19.40,1629.60,INR,Logistics,UPI,Paid
+TXN-003308,INV-003308,2025-12-27,SUP-012,Supplier 012,PRD-001,Packaging Box,Packaging,71,19.20,1363.20,INR,IT,Cheque,Paid
+TXN-006372,INV-006372,2025-12-28,SUP-013,Supplier 013,PRD-005,USB Cable,Electronics,94,112.80,10603.20,INR,Finance,UPI,Paid
+TXN-004158,INV-004158,2025-12-01,SUP-026,Supplier 026,PRD-006,Shipping Tape,Packaging,40,62.40,2496.00,INR,Administration,Cheque,Paid
+TXN-009564,INV-009564,2025-12-02,SUP-044,Supplier 044,PRD-005,USB Cable,Electronics,24,122.40,2937.60,INR,Operations,UPI,Paid
+TXN-005822,INV-005822,2025-12-03,SUP-037,Supplier 037,PRD-006,Shipping Tape,Packaging,34,57.00,1938.00,INR,Administration,Bank Transfer,Paid
+TXN-003999,INV-003999,2025-12-04,SUP-048,Supplier 048,PRD-001,Packaging Box,Packaging,96,19.80,1900.80,INR,Finance,UPI,Paid
+TXN-004031,INV-004031,2025-12-05,SUP-028,Supplier 028,PRD-007,Office Chair,Furniture,78,4185.00,326430.00,INR,IT,Cheque,Paid
+TXN-008551,INV-008551,2025-12-06,SUP-037,Supplier 037,PRD-008,LED Light,Electrical,66,322.00,21252.00,INR,IT,UPI,Paid
+TXN-008039,INV-008039,2025-12-07,SUP-050,Supplier 050,PRD-005,USB Cable,Electronics,35,108.00,3780.00,INR,Logistics,Bank Transfer,Paid
+TXN-005970,INV-005970,2025-12-08,SUP-014,Supplier 014,PRD-008,LED Light,Electrical,30,367.50,11025.00,INR,Administration,UPI,Paid
+TXN-004844,INV-004844,2025-12-09,SUP-047,Supplier 047,PRD-005,USB Cable,Electronics,52,110.40,5740.80,INR,Finance,Bank Transfer,Paid
+TXN-009435,INV-009435,2025-12-10,SUP-007,Supplier 007,PRD-002,Printer Paper,Office Supplies,46,230.00,10580.00,INR,Logistics,Cheque,Paid
+TXN-008361,INV-008361,2025-12-11,SUP-026,Supplier 026,PRD-002,Printer Paper,Office Supplies,7,252.50,1767.50,INR,Finance,Cheque,Paid
+TXN-003960,INV-003960,2025-12-12,SUP-050,Supplier 050,PRD-005,USB Cable,Electronics,11,130.80,1438.80,INR,Administration,UPI,Paid
+TXN-009257,INV-009257,2025-12-13,SUP-033,Supplier 033,PRD-003,Safety Gloves,Safety,74,145.50,10767.00,INR,Finance,Cheque,Paid
+TXN-006188,INV-006188,2025-12-14,SUP-017,Supplier 017,PRD-006,Shipping Tape,Packaging,4,61.80,247.20,INR,Administration,UPI,Paid
+TXN-002157,INV-002157,2025-12-15,SUP-002,Supplier 002,PRD-004,Cleaning Liquid,Maintenance,819,180.00,147420.00,INR,Operations,Cheque,Paid
+REC-TXN-034-10,REC-INV-034-10,2025-12-16,REC-SUP-034,Subscription Vendor 034,SUB-034,Business Service 34,Subscription - Unique Service 34,1,29431.00,29431.00,INR,HR,Bank Transfer,Paid
+TXN-001073,INV-001073,2025-12-17,SUP-032,Supplier 032,PRD-003,Safety Gloves,Safety,84,135.00,11340.00,INR,Administration,Bank Transfer,Paid
+TXN-004613,INV-004613,2025-12-18,SUP-002,Supplier 002,PRD-006,Shipping Tape,Packaging,85,57.00,4845.00,INR,Operations,UPI,Paid
+TXN-004100,INV-004100,2025-12-19,SUP-001,Supplier 001,PRD-008,LED Light,Electrical,38,364.00,13832.00,INR,Finance,UPI,Paid
+TXN-004660,INV-004660,2025-12-20,SUP-044,Supplier 044,PRD-008,LED Light,Electrical,45,346.50,15592.50,INR,Operations,Cheque,Paid
+TXN-001019,INV-001019,2025-12-21,SUP-010,Supplier 010,PRD-007,Office Chair,Furniture,37,4230.00,156510.00,INR,Operations,Bank Transfer,Paid
+TXN-002987,INV-002987,2025-12-22,SUP-009,Supplier 009,PRD-004,Cleaning Liquid,Maintenance,83,167.40,13894.20,INR,IT,Bank Transfer,Paid
+TXN-001281,INV-001281,2025-12-23,SUP-021,Supplier 021,PRD-002,Printer Paper,Office Supplies,20,225.00,4500.00,INR,Logistics,Cheque,Paid
+TXN-007824,INV-007824,2025-12-24,SUP-023,Supplier 023,PRD-001,Packaging Box,Packaging,99,21.40,2118.60,INR,Administration,Bank Transfer,Paid
+TXN-000522,INV-000522,2025-12-25,SUP-032,Supplier 032,PRD-002,Printer Paper,Office Supplies,59,265.00,15635.00,INR,Operations,UPI,Paid
+TXN-003685,INV-003685,2025-12-26,SUP-005,Supplier 005,PRD-003,Safety Gloves,Safety,74,151.50,11211.00,INR,Logistics,Cheque,Paid
