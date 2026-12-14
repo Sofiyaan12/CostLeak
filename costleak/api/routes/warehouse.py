@@ -91,3 +91,19 @@ def adaptive_review(key: str):
         return review(key)
     except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+@router.get('/validation/{key}')
+def validate_snapshot(key: str):
+    from costleak.enterprise.validation import verify_files, screen_rows
+    import pyarrow.parquet as pq
+    try:
+        folder = warehouse.location(key)
+        info = warehouse.metadata(key)
+        source = pq.ParquetFile(folder / 'data.parquet')
+        rows = source.metadata.num_rows
+        def records():
+            for batch in source.iter_batches(batch_size=8192, columns=['currency', 'total_amount']):
+                yield from batch.to_pylist()
+        return {'integrity': verify_files(folder, key), 'rows': rows, 'row_count_matches': rows == info['rows'], 'screening': screen_rows(records())}
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        raise HTTPException(422, detail='Snapshot validation unavailable') from exc
