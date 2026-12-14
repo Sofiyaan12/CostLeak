@@ -10,10 +10,14 @@ def next_month(month):
 
 def forecast(months):
     periods = sorted((r['month'], Decimal(r['net'])) for r in months)
-    if len(periods) < 6 or any(next_month(a[0]) != b[0] for a, b in zip(periods, periods[1:])):
-        return {'status': 'Requires at least six consecutive observed months'}
-    values = [v for _, v in periods]
+    # Use only the latest observed streak; never train or backtest across a gap.
+    start = max(0, len(periods) - 1)
+    while start > 0 and next_month(periods[start - 1][0]) == periods[start][0]:
+        start -= 1
+    if len(periods) - start < 6:
+        return {'status': 'Requires at least six consecutive observed months ending at the latest observed month'}
+    values = [v for _, v in periods[start:]]
     errors = [abs(values[i] - median(values[i-3:i])) for i in range(3, len(values))]
     return {'status': 'baseline', 'month': next_month(periods[-1][0]),
             'net': format(median(values[-3:]), '.2f'), 'backtest_mae': format(sum(errors)/len(errors), '.2f'),
-            'backtest_points': len(errors), 'method': 'Trailing three-month median; rolling one-step backtest; not a prediction interval'}
+            'backtest_points': len(errors), 'method': 'Trailing three-month median; rolling one-step backtest on the latest consecutive observed period; not a prediction interval'}

@@ -8,8 +8,9 @@ import polars as pl
 MAX_REVIEW_ROWS = 100_000
 
 def review(key):
+    folder = warehouse.verified_location(key)
     info = warehouse.metadata(key)
-    scan = pl.scan_parquet(warehouse.location(key)/'data.parquet')
+    scan = pl.scan_parquet(folder/'data.parquet')
     rows = scan.select(pl.len()).collect().item()
     if rows > MAX_REVIEW_ROWS:
         raise ValueError('Adaptive review limit is 100,000 rows; use warehouse aggregate analytics for larger snapshots.')

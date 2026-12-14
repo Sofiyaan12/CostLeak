@@ -1,6 +1,7 @@
 [build-system]
 requires = ["setuptools>=77", "wheel"]
-build-backend = "setuptools.build_meta"
+build-backend = "costleak_build"
+backend-path = ["."]
 
 [project]
 name = "costleak"
@@ -22,4 +23,4 @@ include = ["costleak*"]
 costleak = "costleak.cli:main"
 
 [tool.setuptools.package-data]
-costleak = ["web/*", "web/**/*", "resources/*.csv"]
+costleak = ["web/*", "web/**/*", "resources/*.csv", "frontend-build-manifest.json"]

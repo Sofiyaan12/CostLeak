@@ -21,6 +21,30 @@ def location(key):
     return root()/key
 
 
+class SnapshotIntegrityError(RuntimeError):
+    """Snapshot files failed the local content check."""
+
+
+def verified_location(key):
+    """Check the immutable local snapshot before any business read."""
+    from costleak.enterprise.validation import verify_files
+
+    folder = location(key)
+    if not folder.is_dir():
+        raise FileNotFoundError("Snapshot not found.")
+    try:
+        valid = verify_files(folder, key)
+    except OSError as exc:
+        raise SnapshotIntegrityError(
+            "Snapshot integrity check unavailable. Reimport from the original source."
+        ) from exc
+    if not valid:
+        raise SnapshotIntegrityError(
+            "Snapshot integrity check failed. Reimport from the original source."
+        )
+    return folder
+
+
 def save(frame, metadata):
     base = root()
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -61,15 +85,18 @@ def merge(keys):
         raise ValueError('Choose 2–20 distinct snapshots')
     frames = []
     for key in keys:
+        folder = verified_location(key)
         info = metadata(key)
         if info.get('parents'):
             raise ValueError('Merge original snapshots only')
-        frames.append(pl.read_parquet(location(key)/'data.parquet'))
+        frames.append(pl.read_parquet(folder/'data.parquet'))
     combined = pl.concat(frames)
     return save(combined, {'name':'Combined dataset','parents':keys,'rows':combined.height})
 
 
 def drift(left,right):
+    verified_location(left)
+    verified_location(right)
     a,b = metadata(left),metadata(right)
     x,y = set(a.get('headers',[])),set(b.get('headers',[]))
     return {'added':sorted(y-x),'removed':sorted(x-y),
@@ -78,21 +105,23 @@ def drift(left,right):
 
 def analytics(key, currency=None, supplier=None, department=None, start=None, end=None):
     from datetime import date
-    if start and end and date.fromisoformat(start)>date.fromisoformat(end):
+    start_date = date.fromisoformat(start) if start else None
+    end_date = date.fromisoformat(end) if end else None
+    if start_date is not None and end_date is not None and start_date > end_date:
         raise ValueError('Invalid date range')
     # Python integer cents avoid overflow in aggregate decimal sums.
     totals,counts,months = Counter(),Counter(),defaultdict(Counter)
     import pyarrow.parquet as pq
     excluded=0
     row_count=0
-    for batch in pq.ParquetFile(location(key)/'data.parquet').iter_batches(batch_size=8192, columns=['currency','total_amount','payment_date','supplier_name','department']):
+    for batch in pq.ParquetFile(verified_location(key)/'data.parquet').iter_batches(batch_size=8192, columns=['currency','total_amount','payment_date','supplier_name','department']):
         for row in batch.to_pylist():
             cur,amount,day=row['currency'],row['total_amount'],row['payment_date']
             if currency is not None and cur!=currency: continue
             if supplier is not None and row['supplier_name']!=supplier: continue
             if department is not None and row['department']!=department: continue
-            if start and (day is None or day<date.fromisoformat(start)): continue
-            if end and (day is None or day>date.fromisoformat(end)): continue
+            if start_date is not None and (day is None or day < start_date): continue
+            if end_date is not None and (day is None or day > end_date): continue
             row_count+=1
             if cur is None or amount is None:
                 excluded+=1
@@ -115,7 +144,7 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
 
 
 def filter_options(key):
-    scan = pl.scan_parquet(location(key)/'data.parquet')
+    scan = pl.scan_parquet(verified_location(key)/'data.parquet')
     return {field: scan.select(pl.col(field).drop_nulls().unique().sort().head(1000)).collect().to_series().to_list()
             for field in ('currency','supplier_name','department')}
 

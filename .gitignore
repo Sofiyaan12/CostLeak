@@ -29,3 +29,7 @@ reports/
 *.key
 .pypirc
 .streamlit/secrets.toml
+
+# Produced from a clean, locked frontend build in CI or a release checkout.
+costleak/frontend-build-manifest.json
+qa-output/

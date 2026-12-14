@@ -1,0 +1,8 @@
+include costleak_build.py
+include scripts/build_frontend.py
+include costleak/frontend-build-manifest.json
+graft costleak/web
+include frontend/index.html frontend/package.json frontend/package-lock.json
+include frontend/vite.config.ts frontend/tsconfig.json frontend/tsconfig.app.json frontend/tsconfig.node.json
+graft frontend/src
+graft frontend/public
