@@ -5,10 +5,12 @@ import * as Select from "@radix-ui/react-select"
 import { Check, ChevronDown, Upload, CheckCircle2, ArrowRight, LoaderCircle } from 'lucide-react'
 import { useActiveAnalysis } from '../hooks/useActiveAnalysis'
 import type { AnalysisOverview } from '../types/api'
+import SchemaIntelligence from '../components/ui/SchemaIntelligence'
+import type { SchemaMatch } from '../components/ui/SchemaIntelligence'
 import './import.css'
 
 type Mapping = Record<string, string>
-type Preview = {columns:string[], required:string[], suggested:Mapping, hints?:Record<string,string[]>, rows:(string|null)[][]}
+type Preview = {columns:string[], required:string[], suggested:Mapping, hints?:Record<string,string[]>, schema_intelligence?:SchemaMatch[], rows:(string|null)[][]}
 export type Report = {
   examples?:{first:number,second:number,count:number}[]
   insights?: {
@@ -92,6 +94,38 @@ export default function ImportWizard({busy,onBusy}:Props) {
   const [dateField,setDateField] = useState('')
   const [extra,setExtra] = useState({amount:'',vendor:'',currency:''})
   const [notice,setNotice] = useState('')
+  function updateMapping(field:string,column:string) {
+    if(column && Object.entries(mapping).some(
+      ([key,value])=>key!==field && value===column
+    )) return
+
+    setMapping(current=>({...current,[field]:column}))
+
+    if(field==='total_amount') {
+      setExtra(current=>({...current,amount:column}))
+    }
+
+    if(field==='supplier_name' || field==='supplier_id') {
+      const vendor = field==='supplier_name'
+        ? column || mapping.supplier_id || ''
+        : mapping.supplier_name || column
+      setExtra(current=>({...current,vendor}))
+    }
+
+    if(field==='currency') {
+      setExtra(current=>({...current,currency:column}))
+      setUnit('')
+    }
+
+    if(field==='payment_date') {
+      setDateField(column)
+    }
+
+    setError('')
+    setReport(null)
+    setSummary(null)
+  }
+
   const stats = report?.insights
   const large = !!file && file.size>25*1024*1024
   const headers = preview?.columns ?? []
@@ -245,7 +279,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
         <p className="ci-muted">Replaces the current workspace for this tab. {!large && remaining===0?'Full analysis will validate the transaction mapping.':'Analysis includes quality checks and eligible summaries.'} Saved in this browser tab through refresh. Closing the review clears its records.</p>
       </div>
       <div className="ci-grid">
-        {!extra.currency && <label className="ci-field">Single currency (optional)
+        {!(extra.currency || mapping.currency) && <label className="ci-field">Single currency (optional)
           <input className="cl-control px-3" placeholder="e.g. USD" maxLength={3} disabled={busy} value={unit}
             onChange={e=>setUnit(e.target.value.toUpperCase())}/></label>}
         <ImportSelect label="Date order" value={order} options={dateOptions} busy={busy} onChange={setOrder}/>
@@ -312,6 +346,15 @@ export default function ImportWizard({busy,onBusy}:Props) {
             <td key={j} title={cell ?? undefined}>{cell?.trim() || '—'}</td>)}</tr>)}</tbody></table>
         </div>
       </details>
+      {preview.schema_intelligence && (
+        <SchemaIntelligence
+          matches={preview.schema_intelligence}
+          mapping={mapping}
+          required={preview.required}
+          busy={busy}
+          onAccept={updateMapping}
+        />
+      )}
       <div className="ci-heading">
         <strong>Data quality &amp; repeated rows</strong>
         <p className="ci-muted">Available with any columns. Confirm the optional reference and date fields for a breakdown of repeated references.</p>
@@ -326,7 +369,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
           value={extra[k]?String(headers.indexOf(extra[k])):'none'}
           options={choices('')} onChange={v=>{setExtra({...extra,[k]:headers[Number(v)]||''});if(k==='currency')setUnit('')}}/>)}
         <ImportSelect label="Review date order" busy={busy} value={order} options={dateOptions} onChange={setOrder}/>
-        {!extra.currency && <label className="ci-field">Single currency for entire file
+        {!(extra.currency || mapping.currency) && <label className="ci-field">Single currency for entire file
           <input className="cl-control px-3" disabled={busy} placeholder="Optional · e.g. USD" maxLength={3}
             value={unit} onChange={e=>setUnit(e.target.value.toUpperCase())}/></label>}
       </div>
@@ -334,7 +377,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
       <div className="ci-actions flex-wrap">
         <button disabled={busy} onClick={()=>template(true)}>Save matches</button>
         <button disabled={busy} onClick={()=>template(false)}>Load matches</button>
-        <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Analyze available data</button>
+
       </div>
       <div role="status">{notice}
       </div>
@@ -349,12 +392,20 @@ export default function ImportWizard({busy,onBusy}:Props) {
           <strong>{picked.length} of {preview.required.length} fields matched</strong>
           <p className="ci-muted">Clear a match to reuse its column. Unmatched columns are ignored.</p>
         </div>
-        <button disabled={busy} onClick={()=>{setMapping(preview.suggested);setError('')}}>Reset matches</button>
+        <button disabled={busy} onClick={()=>{setMapping(preview.suggested);
+          setExtra({
+            amount:preview.suggested.total_amount || '',
+            vendor:preview.suggested.supplier_name || preview.suggested.supplier_id || '',
+            currency:preview.suggested.currency || '',
+          });
+          setDateField(preview.suggested.payment_date || '');
+          setUnit('');
+          setError('')}}>Reset matches</button>
       </div>
-      {Object.entries(preview.hints ?? {}).map(([key,values])=>!mapping[key] &&
+      {!preview.schema_intelligence && Object.entries(preview.hints ?? {}).map(([key,values])=>!mapping[key] &&
         <div key={key} className="ci-line"><span>Possible {fieldName(key)}</span>
           {values.map(h=><button key={h} disabled={busy||picked.includes(h)}
-            onClick={()=>setMapping({...mapping,[key]:h})}>Use {h}</button>)}</div>)}
+            onClick={()=>updateMapping(key,h)}>Use {h}</button>)}</div>)}
       <div className="ci-grid">
         {preview.required.map(key=><ImportSelect key={key} label={fieldName(key)} busy={busy}
           value={mapping[key] ? String(preview.columns.indexOf(mapping[key])) : 'clear'}
@@ -362,16 +413,15 @@ export default function ImportWizard({busy,onBusy}:Props) {
             ...preview.columns.map((h,i)=>({value:String(i),label:h,
               disabled:picked.includes(h)&&mapping[key]!==h}))]}
           onChange={v=>{
-            setMapping({...mapping,[key]:v==='clear'?'':preview.columns[Number(v)]})
-            setError('')
+            updateMapping(key,v==='clear'?'':preview.columns[Number(v)])
           }}/>)}
         <ImportSelect label="Payment date order" value={order} busy={busy}
           options={dateOptions} onChange={v=>{setOrder(v);setError('')}}/>
       </div>
-      <div className="ci-actions">
-        <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Continue to analysis <ArrowRight size={16}/></button>
-      </div>
       </>}
+      <div className="ci-actions">
+        <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Review dataset <ArrowRight size={16}/></button>
+      </div>
     </>}
     {summary && <>
       <dl className="ci-review">
