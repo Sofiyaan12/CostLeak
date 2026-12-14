@@ -12,6 +12,7 @@ from fastapi import UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 
 from costleak.ingestion.adaptive import profile, hints
+from costleak.ingestion.schema_intelligence import recognize
 from costleak.ingestion.insights import summarize
 from costleak.core.schema import REQUIRED_COLUMNS
 from costleak.dashboard.services.analysis import DashboardAnalysisService
@@ -156,6 +157,7 @@ def install(router, lock, sessions, overview):
                         return JSONResponse({
                             "columns": frame.columns, "required": list(REQUIRED_COLUMNS),
                             "suggested": suggested, "hints":hints(frame.columns,suggested),
+                            "schema_intelligence": recognize(frame.columns),
                             "rows": [[None if x is None else str(x)[:120] for x in row]
                                      for row in frame.head(5).iter_rows()],
                         }, headers={"Cache-Control":"no-store"})
