@@ -2,7 +2,7 @@ import { api } from '../services/api'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
-import Decimal from 'decimal.js'
+import Decimal from '../utils/moneyDecimal'
 import {
   Building2,
   Wallet,

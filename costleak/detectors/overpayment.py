@@ -10,6 +10,23 @@ from costleak.detectors.duplicate import (
 )
 
 
+def _as_cents(value: Decimal) -> int:
+    # Canonical unit prices have two decimal places.
+    numerator, denominator = value.as_integer_ratio()
+    return numerator * 100 // denominator
+
+
+def _from_cents(cents: int) -> Decimal:
+    whole, fraction = divmod(cents, 100)
+    return Decimal(f"{whole}.{fraction:02d}")
+
+
+def _median_cents(lower: Decimal, upper: Decimal) -> int:
+    # The API historically rounds its reference price to cents, ties to even.
+    whole, half = divmod(_as_cents(lower) + _as_cents(upper), 2)
+    return whole + (half and whole % 2)
+
+
 @dataclass
 class SupplierPriceResult:
 
@@ -94,10 +111,14 @@ class SupplierOverpaymentDetector:
             .group_by(self.GROUP_COLUMNS)
             .agg(
                 pl.col("unit_price")
-                .median()
-                .round(2)
-                .cast(pl.Decimal(20, 2))
-                .alias("reference_unit_price"),
+                .sort()
+                .get((pl.len() - 1) // 2)
+                .alias("_lower_middle_price"),
+
+                pl.col("unit_price")
+                .sort()
+                .get(pl.len() // 2)
+                .alias("_upper_middle_price"),
 
                 pl.col("unit_price")
                 .min()
@@ -126,7 +147,29 @@ class SupplierOverpaymentDetector:
                 pl.col("reference_suppliers")
                 >= self.config.min_reference_suppliers
             )
-            & (pl.col("reference_unit_price") > 0)
+        )
+
+        # On cent-valued inputs, price > exact threshold is identical to price
+        # > floor(threshold in cents). Compute once per group using unbounded
+        # Python integers, avoiding fixed-width decimal multiplication overflow.
+        numerator, denominator = self.config.deviation_threshold.as_integer_ratio()
+        reference_prices = []
+        cutoffs = []
+        for lower, upper, maximum in benchmarks.select(
+            "_lower_middle_price", "_upper_middle_price", "maximum_unit_price",
+        ).iter_rows():
+            reference_cents = _median_cents(lower, upper)
+            threshold_cents = reference_cents * (denominator + numerator) // denominator
+            # Nothing exceeds the group maximum; capping the cutoff preserves
+            # classification and keeps it representable as Decimal(20, 2).
+            cutoffs.append(_from_cents(min(threshold_cents, _as_cents(maximum))))
+            reference_prices.append(_from_cents(reference_cents))
+
+        benchmarks = benchmarks.with_columns(
+            pl.Series("reference_unit_price", reference_prices, dtype=pl.Decimal(20, 2)),
+            pl.Series("_price_cutoff", cutoffs, dtype=pl.Decimal(20, 2)),
+        ).drop("_lower_middle_price", "_upper_middle_price").filter(
+            pl.col("reference_unit_price") > 0
         )
 
         analyzed = eligible.join(
@@ -143,19 +186,8 @@ class SupplierOverpaymentDetector:
             ).alias("unit_price_difference")
         )
 
-        # Decimal comparison for detection threshold.
-        threshold_multiplier = (
-            Decimal("1.00")
-            + self.config.deviation_threshold
-        )
-
         findings = analyzed.filter(
-            pl.col("unit_price")
-            >
-            (
-                pl.col("reference_unit_price")
-                * threshold_multiplier
-            )
+            pl.col("unit_price") > pl.col("_price_cutoff")
         )
 
         # Calculate explainable financial impact.
@@ -231,6 +263,13 @@ class SupplierOverpaymentDetector:
             benchmarked_transactions=analyzed.height,
             flagged_transactions=findings.height,
             findings=findings,
-            benchmarks=benchmarks,
+            benchmarks=benchmarks.select(
+                *self.GROUP_COLUMNS,
+                "reference_unit_price",
+                "minimum_unit_price",
+                "maximum_unit_price",
+                "reference_transactions",
+                "reference_suppliers",
+            ),
             savings_by_currency=savings_by_currency,
         )

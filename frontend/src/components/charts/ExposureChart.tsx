@@ -96,8 +96,8 @@ export function ExposureChart({
           type: 'shadow',
         },
 
-        valueFormatter: (value: unknown) =>
-          displayMoney(String(value), currency),
+        valueFormatter: (_value: unknown, index: number) =>
+          displayMoney(rows[index]?.reconciled_exposure, currency),
       },
 
       xAxis: {

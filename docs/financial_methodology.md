@@ -48,6 +48,12 @@ subscriptions and expenses.
 Annualized exposure is a prospective review
 opportunity, not historical recovered money.
 
+Billing tolerance is compared with the exact series median,
+including half cents. Displayed monthly amounts round to the
+nearest cent with ties to even; annualized amounts use twelve
+times the unrounded median. Annualized estimates may therefore
+differ from twelve times the displayed monthly estimate.
+
 ## Financial Reconciliation
 
 When price and quantity anomalies affect the

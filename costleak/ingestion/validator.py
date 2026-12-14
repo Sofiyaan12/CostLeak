@@ -1,6 +1,5 @@
 
 from dataclasses import dataclass
-from decimal import Decimal
 
 import polars as pl
 
@@ -66,6 +65,18 @@ class DataValidator:
                     )
                 )
 
+        # Compare signed integer cents without multiplying unbounded operands.
+        # If the product magnitude exceeds |row total| + the one-cent tolerance,
+        # the row is already invalid, regardless of sign. Mask that operand
+        # before multiplication (Polars evaluates both branches of when/then).
+        quantity = pl.col("quantity").cast(pl.Int128)
+        price_cents = pl.col("unit_price").cast(pl.Decimal(20, 2)).to_physical()
+        total_cents = pl.col("total_amount").cast(pl.Decimal(20, 2)).to_physical()
+        divisor = quantity.abs().clip(lower_bound=1)
+        outside = (quantity != 0) & (price_cents.abs() > (total_cents.abs() + 1) // divisor)
+        bounded_price_cents = pl.when(outside).then(pl.lit(0, dtype=pl.Int128)).otherwise(price_cents)
+        incorrect_total = outside | ((quantity * bounded_price_cents - total_cents).abs() > 1)
+
         # Define validation expressions
         rules = [
             (
@@ -105,13 +116,7 @@ class DataValidator:
                 "DQ-006",
                 "Incorrect amount calculation",
                 "High",
-                (
-                    (
-                        pl.col("quantity")
-                        * pl.col("unit_price")
-                    )
-                    - pl.col("total_amount")
-                ).abs() > Decimal("0.01"),
+                incorrect_total,
             ),
             (
                 "DQ-007",

@@ -1,6 +1,7 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 
 import polars as pl
 
@@ -8,6 +9,73 @@ from costleak.core.config import AnomalyConfig
 from costleak.detectors.duplicate import (
     DuplicatePaymentDetector,
 )
+
+
+def _quarter_quantile(
+    sorted_values: list[int], rank: int,
+) -> int:
+    """Linear quantile at rank/4, returned in exact quarter units."""
+    index, remainder = divmod((len(sorted_values) - 1) * rank, 4)
+    lower = sorted_values[index]
+    upper = sorted_values[index + (remainder > 0)]
+    return (4 - remainder) * lower + remainder * upper
+
+
+def _from_hundredths(value: int) -> Decimal:
+    whole, fractional = divmod(value, 100)
+    return Decimal(f"{whole}.{fractional:02d}")
+
+
+def _as_scaled_int(value: Decimal, scale: int) -> int:
+    numerator, denominator = value.as_integer_ratio()
+    return numerator * scale // denominator
+
+
+def _quantity_stats(
+    quantities: list[int], z_threshold: Fraction, iqr_multiplier: Fraction,
+) -> tuple:
+    quantities.sort()
+    median4 = _quarter_quantile(quantities, 2)
+    q1_4 = _quarter_quantile(quantities, 1)
+    q3_4 = _quarter_quantile(quantities, 3)
+    iqr4 = q3_4 - q1_4
+
+    # The absolute deviations are in half units; their median is in quarters.
+    absolute2 = sorted(abs(2 * quantity - median4 // 2) for quantity in quantities)
+    mad4 = _quarter_quantile(absolute2, 2) // 2
+    fence = (q3_4 + iqr_multiplier * iqr4) / 4
+    cutoff = fence
+    if mad4 > 0:
+        # Z = (67449 / 100000) * ((4 * quantity - median4) / mad4).
+        z_cutoff = (median4 + z_threshold * 100000 * mad4 / 67449) / 4
+        cutoff = max(fence, z_cutoff)
+    elif iqr4 == 0:
+        cutoff = Fraction(median4, 4)
+
+    # Quantity is Int64. For q > cutoff, q > floor(cutoff) is identical.
+    floor = min(cutoff.numerator // cutoff.denominator, quantities[-1])
+    exact = tuple(_from_hundredths(value * 25)
+                  for value in (median4, q1_4, q3_4, mad4, iqr4))
+    return (*exact, float(fence), floor)
+
+
+def _finding_metrics(quantity: int, median: Decimal, mad: Decimal, unit_price: Decimal):
+    excess2 = 2 * quantity - _as_scaled_int(median, 2)
+    half_cents = excess2 * _as_scaled_int(unit_price, 100)
+    # Exposure is positive. Half up at the single conversion to currency cents.
+    exposure = _from_hundredths((half_cents + 1) // 2)
+
+    mad4 = _as_scaled_int(mad, 4)
+    if mad4:
+        z_numerator = 134898 * excess2
+        z_denominator = 100000 * mad4
+        severity = ("Critical" if z_numerator >= 10 * z_denominator else
+                    "High" if z_numerator >= 6 * z_denominator else "Medium")
+        z_score = z_numerator / z_denominator
+    else:
+        severity = "Review"
+        z_score = None
+    return _from_hundredths(excess2 * 50), exposure, z_score, severity
 
 
 @dataclass
@@ -90,179 +158,56 @@ class StatisticalAnomalyDetector:
             & (pl.col("department").str.strip_chars() != "")
         )
 
-        # Calculate robust group statistics.
-        benchmarks = (
-            eligible
-            .group_by(self.GROUP_COLUMNS)
-            .agg(
-
-                pl.col("quantity")
-                .median()
-                .alias("median_quantity"),
-
-                pl.col("quantity")
-                .quantile(
-                    0.25,
-                    interpolation="linear",
-                )
-                .alias("q1"),
-
-                pl.col("quantity")
-                .quantile(
-                    0.75,
-                    interpolation="linear",
-                )
-                .alias("q3"),
-
-                pl.len()
-                .alias("reference_transactions"),
-            )
+        # Retain Decimal-backed exact quantities for financial reconciliation.
+        # Floats for displaying a fence/score do not drive any decision.
+        exact_quantity = pl.Decimal(21, 2)
+        z_threshold = Fraction(str(self.config.modified_z_threshold))
+        iqr_multiplier = Fraction(str(self.config.iqr_multiplier))
+        grouped = eligible.group_by(self.GROUP_COLUMNS).agg(
+            pl.col("quantity").alias("_quantities"),
+            pl.len().alias("reference_transactions"),
+        ).filter(
+            pl.col("reference_transactions") >= self.config.min_reference_transactions
         )
-
-        benchmarks = benchmarks.filter(
-            pl.col("reference_transactions")
-            >= self.config.min_reference_transactions
+        statistics = [
+            (*group, count, *_quantity_stats(quantities, z_threshold, iqr_multiplier))
+            for *group, quantities, count in grouped.iter_rows()
+        ]
+        benchmarks = pl.DataFrame(
+            statistics,
+            schema={
+                **{key: eligible.schema[key] for key in self.GROUP_COLUMNS},
+                "reference_transactions": pl.UInt32,
+                "median_quantity": exact_quantity,
+                "q1": exact_quantity,
+                "q3": exact_quantity,
+                "mad": exact_quantity,
+                "iqr": exact_quantity,
+                "upper_fence": pl.Float64,
+                "_quantity_cutoff": pl.Int64,
+            },
+            orient="row",
         )
+        analyzed = eligible.join(benchmarks, on=self.GROUP_COLUMNS, how="inner")
+        findings = analyzed.filter(pl.col("quantity") > pl.col("_quantity_cutoff"))
 
-        # Calculate absolute deviations.
-        deviations = eligible.join(
-            benchmarks,
-            on=self.GROUP_COLUMNS,
-            how="inner",
-        ).with_columns(
-            (
-                pl.col("quantity").cast(pl.Float64)
-                - pl.col("median_quantity")
-            ).abs().alias("absolute_deviation")
+        metrics = [
+            _finding_metrics(quantity, median, mad, price)
+            for quantity, median, mad, price in findings.select(
+                "quantity", "median_quantity", "mad", "unit_price"
+            ).iter_rows()
+        ]
+        metric_frame = pl.DataFrame(
+            metrics,
+            schema={
+                "excess_quantity": exact_quantity,
+                "estimated_excess_spend": pl.Decimal(38, 2),
+                "modified_z_score": pl.Float64,
+                "severity": pl.String,
+            },
+            orient="row",
         )
-
-        # Median absolute deviation.
-        mad_stats = (
-            deviations
-            .group_by(self.GROUP_COLUMNS)
-            .agg(
-                pl.col("absolute_deviation")
-                .median()
-                .alias("mad")
-            )
-        )
-
-        benchmarks = benchmarks.join(
-            mad_stats,
-            on=self.GROUP_COLUMNS,
-            how="inner",
-        ).with_columns(
-            (
-                pl.col("q3") - pl.col("q1")
-            ).alias("iqr")
-        ).with_columns(
-            (
-                pl.col("q3")
-                + self.config.iqr_multiplier
-                * pl.col("iqr")
-            ).alias("upper_fence")
-        )
-
-        analyzed = eligible.join(
-            benchmarks,
-            on=self.GROUP_COLUMNS,
-            how="inner",
-        )
-
-        # Safe modified Z-score calculation.
-        analyzed = analyzed.with_columns(
-            pl.when(pl.col("mad") > 0)
-            .then(
-                0.67449
-                * (
-                    pl.col("quantity").cast(pl.Float64)
-                    - pl.col("median_quantity")
-                )
-                / pl.col("mad")
-            )
-            .otherwise(
-                pl.lit(None, dtype=pl.Float64)
-            )
-            .alias("modified_z_score")
-        )
-
-        # Combined MAD and IQR detection.
-        analyzed = analyzed.with_columns(
-
-            (
-                pl.col("quantity")
-                > pl.col("upper_fence")
-            ).alias("iqr_flag"),
-
-            (
-                pl.col("modified_z_score")
-                > self.config.modified_z_threshold
-            ).fill_null(False).alias("mad_flag"),
-        )
-
-        findings = analyzed.filter(
-
-            (
-                (pl.col("mad") > 0)
-                & pl.col("mad_flag")
-                & pl.col("iqr_flag")
-            )
-
-            |
-
-            (
-                (pl.col("mad") == 0)
-                & (pl.col("iqr") > 0)
-                & pl.col("iqr_flag")
-            )
-
-            |
-
-            (
-                (pl.col("mad") == 0)
-                & (pl.col("iqr") == 0)
-                & (
-                    pl.col("quantity")
-                    > pl.col("median_quantity")
-                )
-            )
-        )
-
-        # Estimate quantity above the group median.
-        findings = findings.with_columns(
-            (
-                pl.col("quantity").cast(pl.Float64)
-                - pl.col("median_quantity")
-            ).alias("excess_quantity")
-        )
-
-        # Keep monetary calculations in Decimal.
-        findings = findings.with_columns(
-
-            (
-                pl.col("excess_quantity")
-                .cast(pl.Decimal(20, 2))
-                * pl.col("unit_price")
-            ).cast(
-                pl.Decimal(38, 2)
-            ).alias("estimated_excess_spend"),
-
-            pl.when(
-                pl.col("modified_z_score") >= 10
-            )
-            .then(pl.lit("Critical"))
-
-            .when(
-                pl.col("modified_z_score") >= 6
-            )
-            .then(pl.lit("High"))
-
-            .when(pl.col("mad") == 0)
-            .then(pl.lit("Review"))
-
-            .otherwise(pl.lit("Medium"))
-            .alias("severity"),
-
+        findings = findings.hstack(metric_frame).with_columns(
             pl.when(pl.col("mad") > 0)
             .then(pl.lit("MAD + IQR"))
 
@@ -346,7 +291,11 @@ class StatisticalAnomalyDetector:
 
             findings=findings,
 
-            benchmarks=benchmarks,
+            benchmarks=benchmarks.select(
+                *self.GROUP_COLUMNS,
+                "median_quantity", "q1", "q3", "reference_transactions",
+                "mad", "iqr", "upper_fence",
+            ),
 
             exposure_by_currency=exposure_by_currency,
         )

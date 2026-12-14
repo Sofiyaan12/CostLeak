@@ -32,6 +32,8 @@ export function ReconciliationChart({
   const { theme } = useTheme()
   const colors = chartTheme(theme === 'dark')
 
+  const exactExposure = [kpi.raw_exposure, kpi.overlap_adjustment, kpi.reconciled_exposure]
+  // ECharts uses numeric coordinates; financial tooltip strings remain exact.
   const raw = Number(kpi.raw_exposure)
   const adjustment = Number(kpi.overlap_adjustment)
   const reconciled = Number(kpi.reconciled_exposure)
@@ -57,8 +59,8 @@ export function ReconciliationChart({
       borderColor: colors.border,
       textStyle: { color: colors.primaryText },
 
-      valueFormatter: (value: unknown) =>
-        displayMoney(String(value), kpi.currency),
+      valueFormatter: (_value: unknown, index: number) =>
+        displayMoney(exactExposure[index], kpi.currency),
     },
 
     xAxis: {

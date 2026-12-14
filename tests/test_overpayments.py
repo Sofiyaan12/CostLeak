@@ -364,3 +364,50 @@ def test_full_synthetic_dataset(detector):
     )
 
     assert relative_error <= Decimal("0.10")
+
+
+@pytest.mark.parametrize(
+    "candidate, expected_savings",
+    [
+        ("120000000000000000.05", None),
+        ("120000000000000000.06", None),
+        ("120000000000000000.07", Decimal("20000000000000000.02")),
+    ],
+)
+def test_exact_extreme_price_threshold(detector, candidate, expected_savings):
+    # All inputs fit the canonical Decimal(20, 2) schema.
+    baseline = "100000000000000000.05"
+    rows = [purchase(i, baseline, quantity=1) for i in range(1, 11)]
+    rows.append(purchase(11, candidate, quantity=1))
+    result = detector.detect(make_df(rows))
+    assert result.benchmarks["reference_unit_price"].item() == Decimal(baseline)
+    assert result.savings_by_currency == (
+        {"INR": expected_savings} if expected_savings is not None else {}
+    )
+
+
+@pytest.mark.parametrize(
+    "lower, upper, expected",
+    [
+        ("10.00", "10.01", Decimal("10.00")),
+        ("10.01", "10.02", Decimal("10.02")),
+        ("999999999999999999.98", "999999999999999999.99",
+         Decimal("999999999999999999.98")),
+    ],
+)
+def test_even_group_reference_rounds_half_even(detector, lower, upper, expected):
+    rows = [purchase(i, lower, quantity=1) for i in range(1, 6)]
+    rows += [purchase(i, upper, quantity=1) for i in range(6, 11)]
+    result = detector.detect(make_df(rows))
+    assert result.benchmarks["reference_unit_price"].item() == expected
+    assert not result.savings_by_currency
+
+
+def test_fractional_cent_threshold_is_not_rounded_up(detector):
+    rows = [purchase(i, "10.01", quantity=1) for i in range(1, 11)]
+    rows.append(purchase(11, "12.02", quantity=1))
+    rows.append(purchase(12, "12.03", quantity=1))
+    result = detector.detect(make_df(rows))
+    # 10.01 × 1.20 = 12.012, so both amounts exceed the exact threshold.
+    assert result.findings["unit_price"].to_list() == [Decimal("12.03"), Decimal("12.02")]
+    assert result.savings_by_currency == {"INR": Decimal("4.03")}

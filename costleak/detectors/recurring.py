@@ -1,6 +1,7 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 
 import polars as pl
 
@@ -134,6 +135,11 @@ class RecurringExpenseDetector:
 
         )
 
+        # Store exact minor units; standard transaction amounts have scale two.
+        minor = pl.col("total_amount").cast(pl.Decimal(20, 2)).to_physical()
+        ordered = ordered.with_columns(minor.alias("_amount_minor"))
+        ordered_minor = pl.col("_amount_minor").sort()
+
         # Calculate recurring series statistics.
         series = ordered.group_by(
             self.GROUP_COLUMNS
@@ -168,19 +174,15 @@ class RecurringExpenseDetector:
             .median()
             .alias("median_interval"),
 
-            pl.col("total_amount")
-            .median()
-            .round(2)
-            .cast(pl.Decimal(20, 2))
-            .alias("monthly_amount"),
+            (
+                ordered_minor.get((pl.len() - 1) // 2)
+                + ordered_minor.get(pl.len() // 2)
+            ).alias("_monthly_twice_minor"),
 
-            pl.col("total_amount")
-            .min()
-            .alias("minimum_amount"),
-
-            pl.col("total_amount")
-            .max()
-            .alias("maximum_amount"),
+            pl.col("total_amount").min().alias("minimum_amount"),
+            pl.col("total_amount").max().alias("maximum_amount"),
+            pl.col("_amount_minor").min().alias("_minimum_minor"),
+            pl.col("_amount_minor").max().alias("_maximum_minor"),
 
             pl.col("total_amount")
             .sum()
@@ -206,45 +208,40 @@ class RecurringExpenseDetector:
                 <= self.config.max_interval_days
             )
 
-            & (pl.col("monthly_amount") > 0)
+            & (pl.col("_monthly_twice_minor") > 0)
 
         )
 
-        # Require billing amount consistency.
-        lower_multiplier = (
-            Decimal("1.00")
-            - self.config.amount_tolerance
-        )
+        # Preserve half cents through comparison and annualization.
+        # Integer cross-multiplication avoids rounding the tolerance boundary.
+        tolerance = Fraction(self.config.amount_tolerance)
+        denominator, numerator = tolerance.denominator, tolerance.numerator
+        eligible_amounts = []
+        monthly_amounts = []
+        annual_amounts = []
 
-        upper_multiplier = (
-            Decimal("1.00")
-            + self.config.amount_tolerance
-        )
+        def from_minor(value):
+            units, cents = divmod(value, 100)
+            return Decimal(f"{units}.{cents:02d}")
 
-        subscriptions = series.filter(
-
-            (
-                pl.col("minimum_amount")
-                >= pl.col("monthly_amount")
-                * lower_multiplier
+        stats = series.select("_monthly_twice_minor", "_minimum_minor", "_maximum_minor")
+        for twice, minimum, maximum in stats.iter_rows():
+            amount_eligible = (
+                2 * minimum * denominator >= twice * (denominator - numerator)
+                and 2 * maximum * denominator <= twice * (denominator + numerator)
             )
+            eligible_amounts.append(amount_eligible)
+            if amount_eligible:
+                # Monthly display remains two decimals (nearest cent, ties to even).
+                cents, half_cent = divmod(twice, 2)
+                monthly_amounts.append(from_minor(cents + (half_cent and cents % 2)))
+                annual_amounts.append(from_minor(twice * 6))
 
-            & (
-                pl.col("maximum_amount")
-                <= pl.col("monthly_amount")
-                * upper_multiplier
-            )
-
-        )
-
-        # Annualized run-rate expenditure.
-        subscriptions = subscriptions.with_columns(
-
-            (
-                pl.col("monthly_amount") * 12
-            ).cast(
-                pl.Decimal(38, 2)
-            ).alias("annualized_amount"),
+        subscriptions = series.filter(pl.Series(eligible_amounts, dtype=pl.Boolean)).drop(
+            "_monthly_twice_minor", "_minimum_minor", "_maximum_minor"
+        ).with_columns(
+            pl.Series("monthly_amount", monthly_amounts, dtype=pl.Decimal(20, 2)),
+            pl.Series("annualized_amount", annual_amounts, dtype=pl.Decimal(38, 2)),
 
             pl.lit("Monthly")
             .alias("billing_frequency"),
@@ -255,6 +252,13 @@ class RecurringExpenseDetector:
             pl.lit("Recurring expense identified")
             .alias("review_status"),
 
+        ).select(
+            self.GROUP_COLUMNS + [
+                "supplier_name", "product_name", "payment_count", "first_payment_date",
+                "last_payment_date", "minimum_interval", "maximum_interval", "median_interval",
+                "monthly_amount", "minimum_amount", "maximum_amount", "observed_spend",
+                "annualized_amount", "billing_frequency", "rule_id", "review_status",
+            ]
         ).sort(self.GROUP_COLUMNS)
 
         # Stable series identifier within this result.
@@ -361,6 +365,11 @@ class RecurringExpenseDetector:
 
             ).alias("annualized_review_exposure"),
 
+            pl.when(pl.col("annualized_amount") <= pl.col("annualized_amount_b"))
+            .then(pl.col("series_id"))
+            .otherwise(pl.col("series_id_b"))
+            .alias("_review_series_id"),
+
             pl.lit("CL-004")
             .alias("rule_id"),
 
@@ -406,6 +415,7 @@ class RecurringExpenseDetector:
             "annualized_review_exposure",
             "reason",
             "review_status",
+            "_review_series_id",
 
         ]).sort(
 
@@ -422,25 +432,10 @@ class RecurringExpenseDetector:
 
         # Aggregate review exposure conservatively.
         # Count each selected subscription only once.
-        selected_exposure = redundancy_findings.with_columns(
-
-            pl.when(
-                pl.col("monthly_amount")
-                <= pl.col("monthly_amount_b")
-            )
-            .then(pl.col("series_id"))
-            .otherwise(pl.col("series_id_b"))
-            .alias("review_series_id")
-
-        ).select([
-
-            "currency",
-            "review_series_id",
-            "annualized_review_exposure",
-
-        ]).unique(
-            subset=["currency", "review_series_id"]
-        )
+        selected_exposure = redundancy_findings.select(
+            "currency", "_review_series_id", "annualized_review_exposure",
+        ).unique(subset=["currency", "_review_series_id"])
+        redundancy_findings = redundancy_findings.drop("_review_series_id")
 
         return RecurringExpenseResult(
 

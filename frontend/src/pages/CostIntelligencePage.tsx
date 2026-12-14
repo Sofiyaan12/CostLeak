@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import Decimal from 'decimal.js'
+import Decimal from '../utils/moneyDecimal'
 
 import {
   Search,
