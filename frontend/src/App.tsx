@@ -4,6 +4,7 @@ import { Routes, Route } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 
 import { lazy, Suspense } from 'react'
+const WarehousePage = lazy(() => import('./pages/WarehousePage'))
 const OverviewPage = lazy(() => import('./pages/OverviewPage'))
 const CostIntelligencePage = lazy(() => import('./pages/CostIntelligencePage'))
 const ModulePage = lazy(() => import('./pages/ModulePage'))
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/recovery" element={<RecoveryPage />} />
         <Route path="/audit" element={<AuditPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/warehouse" element={<WarehousePage />} />
         <Route path="/datasets" element={<DatasetsPage />} />
         <Route path="/system" element={<SystemPage />} />
         <Route path="*" element={<ModulePage title="Page not found" />} />

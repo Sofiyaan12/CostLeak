@@ -1,0 +1,47 @@
+import {useState} from 'react'
+import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query'
+import {Link} from 'react-router-dom'
+import ReactEChartsCore from 'echarts-for-react/lib/core'
+import * as echarts from 'echarts/core'
+import {BarChart,LineChart} from 'echarts/charts'
+import {GridComponent,TooltipComponent} from 'echarts/components'
+import {CanvasRenderer} from 'echarts/renderers'
+echarts.use([BarChart,LineChart,GridComponent,TooltipComponent,CanvasRenderer])
+type Snapshot={id:string,name:string,rows:number,parents?:string[]}
+type Period={month:string,net:string,mom_delta:string|null,yoy_delta:string|null}
+type Analytics={rows:number,excluded:number,totals:{currency:string,net:string,rows:number,months:Period[]}[]}
+type Drift={added:string[],removed:string[],mapping_changed:string[]}
+async function api<T>(path:string,init?:RequestInit):Promise<T>{
+  const res=await fetch('/api/v1/warehouse'+path,init)
+  if(!res.ok)throw new Error(`Warehouse request failed (${res.status})`)
+  return res.json() as Promise<T>
+}
+const control='cl-control px-3 py-2'
+export default function WarehousePage(){
+  const client=useQueryClient()
+  const [selected,setSelected]=useState('')
+  const [keys,setKeys]=useState<string[]>([])
+  const [filters,setFilters]=useState({currency:'',supplier:'',department:'',start:'',end:''})
+  const [applied,setApplied]=useState(filters)
+  const catalog=useQuery({queryKey:['warehouse'],queryFn:()=>api<Snapshot[]>('')})
+  const active=catalog.data?.some(s=>s.id===selected)?selected:catalog.data?.[0]?.id??''
+  const params=new URLSearchParams(Object.entries(applied).filter(([,v])=>v))
+  const analytics=useQuery({queryKey:['warehouse-analytics',active,applied],enabled:!!active,queryFn:()=>api<Analytics>('/analytics/'+active+'?'+params)})
+  const drift=useQuery({queryKey:['warehouse-drift',keys],enabled:keys.length===2,queryFn:()=>api<Drift>('/drift/'+keys.join('/'))})
+  const merge=useMutation({mutationFn:()=>api<{id:string}>('/merge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(keys)}),onSuccess:r=>{setSelected(r.id);setKeys([]);void client.invalidateQueries({queryKey:['warehouse']})}})
+  return <div className="space-y-5">
+    <header><h1 className="text-2xl font-semibold">Financial warehouse</h1><p>Persistent local canonical snapshots · <Link to="/datasets" className="underline">Import a dataset</Link> and enable local snapshot storage.</p></header>
+    {catalog.isError&&<p role="alert">Unable to load warehouse.</p>}
+    {catalog.isPending&&<p>Loading snapshots…</p>}
+    {catalog.data?.length===0&&<p className="surface p-4">No saved datasets. Enable storage when reviewing an import.</p>}
+    {!!catalog.data?.length&&<section className="surface p-4 space-y-3"><h2 className="font-semibold">Saved datasets</h2>
+      {catalog.data.map(s=><div key={s.id} className="flex flex-wrap gap-3 items-center"><input type="checkbox" aria-label={'Select '+s.name+' for comparison'} checked={keys.includes(s.id)} onChange={e=>setKeys(old=>e.target.checked?[...old,s.id]:old.filter(k=>k!==s.id))}/><button className={control} onClick={()=>setSelected(s.id)} aria-pressed={active===s.id}>{s.name} · {s.id.slice(0,8)}</button><span>{s.rows.toLocaleString()} rows</span></div>)}
+      <button className={control} disabled={keys.length<2||keys.length>20||merge.isPending||keys.some(k=>catalog.data?.find(s=>s.id===k)?.parents?.length)} onClick={()=>{if(window.confirm('Append selected snapshots? Repeated transactions will be retained.'))merge.mutate()}}>Merge selected snapshots</button>
+      {merge.isError&&<p role="alert">Merge failed. Choose original snapshots.</p>}
+      {keys.length===2&&<div><h3>Schema comparison (first selected → second)</h3>{drift.isError&&<p>Comparison unavailable.</p>}{drift.data&&Object.entries(drift.data).map(([k,v])=><p key={k}>{k.replaceAll('_',' ')}: {v.join(', ')||'None'}</p>)}</div>}
+    </section>}
+    {active&&<><form className="surface p-4 space-y-3" onSubmit={e=>{e.preventDefault();setApplied({...filters})}}><h2 className="font-semibold">Overview filters</h2><div className="grid gap-3 md:grid-cols-3">{Object.entries(filters).map(([k,v])=><label key={k} className="flex flex-col gap-1">{k}<input className={control} type={k==='start'||k==='end'?'date':'text'} value={v} onChange={e=>setFilters(old=>({...old,[k]:e.target.value}))}/></label>)}</div><button className={control} disabled={!!filters.start&&!!filters.end&&filters.start>filters.end}>Apply filters</button></form>
+    {analytics.isError&&<p role="alert">Analytics unavailable. Check the dataset and filters.</p>}{analytics.isFetching&&<p>Loading analytics…</p>}
+    {analytics.data&&<><p>{analytics.data.rows.toLocaleString()} filtered rows · {analytics.data.excluded.toLocaleString()} excluded for missing amount or currency. Undated amounts are included unless a date filter is applied. No FX conversion.</p>{analytics.data.totals.map(t=><section key={t.currency} className="surface p-4 space-y-3"><h2 className="font-semibold">{t.currency} · Net {t.net}</h2><p>{t.rows.toLocaleString()} eligible rows</p>{t.months.length>0&&<ReactEChartsCore echarts={echarts} style={{height:260}} option={{tooltip:{trigger:'axis',renderMode:'richText'},grid:{containLabel:true},xAxis:{type:'category',data:t.months.map(m=>m.month)},yAxis:{type:'value'},series:[{type:t.months.length>1?'line':'bar',data:t.months.map(m=>Number(m.net))}]}}/>}<div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{['Month','Net','MoM delta','YoY delta'].map(h=><th key={h} className="text-left p-2">{h}</th>)}</tr></thead><tbody>{t.months.map(m=><tr key={m.month}>{[m.month,m.net,m.mom_delta??'Unavailable',m.yoy_delta??'Unavailable'].map((v,i)=><td key={i} className="p-2">{v}</td>)}</tr>)}</tbody></table></div></section>)}</> }</>}
+  </div>
+}

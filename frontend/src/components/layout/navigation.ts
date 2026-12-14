@@ -57,6 +57,7 @@ export const navigation = [
     path: '/datasets',
     icon: Database,
   },
+  { label: 'Warehouse', path: '/warehouse', icon: Database },
   {
     label: 'System',
     path: '/system',

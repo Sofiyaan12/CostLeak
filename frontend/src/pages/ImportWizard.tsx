@@ -12,6 +12,7 @@ import './import.css'
 type Mapping = Record<string, string>
 type Preview = {columns:string[], required:string[], suggested:Mapping, hints?:Record<string,string[]>, schema_intelligence?:SchemaMatch[], rows:(string|null)[][]}
 export type Report = {
+  warehouse_id?:string
   canonical?:{rows:number,mapped:Record<string,string>,missing:string[],invalid:Record<string,number>,nulls:Record<string,number>}
   examples?:{first:number,second:number,count:number}[]
   insights?: {
@@ -69,6 +70,7 @@ function ImportSelect({label,value,options,busy,onChange}:{
 }
 
 export default function ImportWizard({busy,onBusy}:Props) {
+  const [persist,setPersist] = useState(false)
   const [file,setFile] = useState<File|null>(null)
   const [preview,setPreview] = useState<Preview|null>(null)
   const [mapping,setMapping] = useState<Mapping>({})
@@ -180,6 +182,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
       const form = new FormData()
       form.append('file',input)
       if(action==='profile') {
+        form.append('persist',String(persist))
         form.append('mapping',JSON.stringify(mapping))
         form.append('value_field',extra.amount || mapping.total_amount || '')
         form.append('vendor_field',extra.vendor || mapping.supplier_name || mapping.supplier_id || '')
@@ -421,6 +424,7 @@ export default function ImportWizard({busy,onBusy}:Props) {
       </div>
       </>}
       <div className="ci-actions">
+        <label><input type="checkbox" checked={persist} disabled={busy} onChange={e=>{setPersist(e.target.checked);setReport(null)}}/> Save canonical snapshot locally</label>
         <button className="ci-primary" disabled={busy} onClick={()=>void request('profile',file)}>Review dataset <ArrowRight size={16}/></button>
       </div>
     </>}
