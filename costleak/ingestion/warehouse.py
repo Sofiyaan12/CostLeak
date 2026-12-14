@@ -44,7 +44,11 @@ def save(frame, metadata):
 
 
 def metadata(key):
-    return json.loads((location(key)/'metadata.json').read_text(encoding='utf-8'))
+    info = json.loads((location(key)/'metadata.json').read_text(encoding='utf-8'))
+    label = location(key)/'display_name.json'
+    if label.is_file():
+        info['name'] = json.loads(label.read_text(encoding='utf-8'))
+    return info
 
 
 def catalog():
@@ -74,6 +78,8 @@ def drift(left,right):
 
 def analytics(key, currency=None, supplier=None, department=None, start=None, end=None):
     from datetime import date
+    if start and end and date.fromisoformat(start)>date.fromisoformat(end):
+        raise ValueError('Invalid date range')
     scan = pl.scan_parquet(location(key)/'data.parquet')
     for field,value in [('currency',currency),('supplier_name',supplier),('department',department)]:
         if value is not None:
@@ -103,3 +109,30 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
             comparisons.append({'month':month,'net':money(n),'mom_delta':money(n-periods[prior]) if prior in periods else None,'yoy_delta':money(n-periods[year]) if year in periods else None})
         result.append({'currency':cur,'net':money(totals[cur]),'rows':counts[cur],'months':comparisons})
     return {'rows':frame.height,'excluded':excluded,'totals':result}
+
+
+def filter_options(key):
+    scan = pl.scan_parquet(location(key)/'data.parquet')
+    return {field: scan.select(pl.col(field).drop_nulls().unique().sort().head(1000)).collect().to_series().to_list()
+            for field in ('currency','supplier_name','department')}
+
+
+def rename(key, name):
+    name = name.strip()
+    if not name or len(name) > 200:
+        raise ValueError('Name must contain 1–200 characters')
+    metadata(key)
+    # Display name is separate from immutable snapshot identity.
+    from tempfile import NamedTemporaryFile
+    with NamedTemporaryFile(mode='w', encoding='utf-8', dir=location(key), delete=False) as f:
+        json.dump(name, f)
+        temp = f.name
+    os.replace(temp, location(key)/'display_name.json')
+
+
+def delete(key):
+    import shutil
+    metadata(key)
+    if any(key in item.get('parents', []) for item in catalog()):
+        raise ValueError('Delete dependent merged snapshots first')
+    shutil.rmtree(location(key))

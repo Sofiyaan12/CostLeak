@@ -13,3 +13,20 @@ def test_snapshot_merge_and_analytics(tmp_path,monkeypatch):
     assert warehouse.drift(a,b)['added']==['extra']
     merged=warehouse.merge([a,b])
     assert warehouse.analytics(merged,currency='EUR')['totals'][0]['net']=='21.00'
+
+
+def test_snapshot_management(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setenv('COSTLEAK_WAREHOUSE', str(tmp_path))
+    frame,_ = normalize(pl.DataFrame({'a':['10.50'],'c':['EUR']}), {'total_amount':'a','currency':'c'})
+    a = warehouse.save(frame, {'name':'a'})
+    b = warehouse.save(frame, {'name':'b'})
+    warehouse.rename(a, 'Renamed')
+    assert warehouse.metadata(a)['name'] == 'Renamed'
+    assert warehouse.filter_options(a)['currency'] == ['EUR']
+    merged = warehouse.merge([a,b])
+    with pytest.raises(ValueError):
+        warehouse.delete(a)
+    warehouse.delete(merged)
+    warehouse.delete(a)
+    assert [s['id'] for s in warehouse.catalog()] == [b]
