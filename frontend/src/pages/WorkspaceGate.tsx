@@ -2,10 +2,10 @@ import {Link, Outlet, useLocation} from 'react-router-dom'
 import {useState} from 'react'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import * as echarts from 'echarts/core'
-import {BarChart} from 'echarts/charts'
+import {BarChart, LineChart, PieChart} from 'echarts/charts'
 import {GridComponent,TooltipComponent,AriaComponent} from 'echarts/components'
 import {CanvasRenderer} from 'echarts/renderers'
-echarts.use([BarChart,GridComponent,TooltipComponent,AriaComponent,CanvasRenderer])
+echarts.use([BarChart,LineChart,PieChart,GridComponent,TooltipComponent,AriaComponent,CanvasRenderer])
 import {useSnapshot,markGroup,decide,recover,printReview,type Snapshot} from './session'
 
 const routes:Record<string,string>={
@@ -47,14 +47,17 @@ function Workspace({item,path}:{item:Snapshot,path:string}){
   const action='cl-control px-4 inline-flex items-center justify-center disabled:opacity-50'
   const card='surface p-5 space-y-3 min-w-0'
   const hint='text-sm text-[var(--text-secondary)]'
-  const metrics=(values:Record<string,string|number>)=><dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-    {Object.entries(values).map(([k,v])=><div key={k} className={card}>
+  const metrics=(values:Record<string,string|number>)=><dl className="grid gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    {Object.entries(values).map(([k,v])=><div key={k} className="surface p-3 space-y-1 min-w-0">
       <dt className={hint}>{k}</dt><dd className="text-xl font-semibold break-all tabular-nums">{v.toLocaleString()}</dd>
     </div>)}</dl>
-  function list(title:string,rows:string[][]){
-    const option={animation:false,aria:{enabled:true},tooltip:{trigger:'axis',renderMode:'richText',confine:true},grid:{containLabel:true,left:12,right:20,top:15,bottom:15},xAxis:{type:'value',axisLabel:{color:'#94a3b8'}},yAxis:{type:'category',inverse:true,data:rows.map(r=>r[0]),axisLabel:{color:'#94a3b8',width:150,overflow:'truncate'}},series:[{type:'bar',data:rows.map(r=>Number(r[1].replaceAll(',',''))),itemStyle:{color:'#38bdf8'}}]}
+  function list(title:string,rows:string[][],trend=false){
+    trend=trend && rows.length>1
+    const pie=title.startsWith("Amount sign")
+    const values=rows.map(r=>Number(r[1].replaceAll(",","")))
+    const option={animation:false,aria:{enabled:true},tooltip:{trigger:'axis',renderMode:'richText',confine:true},grid:{containLabel:true,left:12,right:20,top:15,bottom:15},xAxis:trend?{type:'category',data:rows.map(r=>r[0])}:{type:'value',axisLabel:{color:'#94a3b8'}},yAxis:trend?{type:'value'}:{type:'category',inverse:true,data:rows.map(r=>r[0]),axisLabel:{color:'#94a3b8',width:150,overflow:'truncate'}},series:[{type:trend?'line':'bar',data:rows.map(r=>Number(r[1].replaceAll(',',''))),itemStyle:{color:'#38bdf8'}}]}
     return <section className={card}><h2 className="font-semibold">{title} · {x?.code}</h2>
-      {rows.length>0?<ReactEChartsCore echarts={echarts} option={option} style={{height:Math.max(180,rows.length*32)}}/>:<p className={hint}>No eligible values for this chart.</p>}
+      {rows.length>0?<ReactEChartsCore echarts={echarts} option={pie?{aria:{enabled:true},tooltip:{trigger:"item",renderMode:"richText"},series:[{type:"pie",radius:["35%","65%"],data:rows.map((r,i)=>({name:r[0],value:values[i]})).filter(r=>r.value>0),label:{color:"#94a3b8"}}]}:option} style={{height:Math.max(180,Math.min(320,rows.length*26))}}/>:<p className={hint}>No eligible values for this chart.</p>}
       <details><summary>Exact source totals</summary>{rows.map(([label,value],i)=><div key={i} className="space-y-1">
         <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="break-all">{label}</span><strong className="tabular-nums">{value}</strong></div>
 
@@ -73,6 +76,7 @@ function Workspace({item,path}:{item:Snapshot,path:string}){
     {home && <>
       {metrics({'Rows reviewed':r.rows,'Distinct rows':r.distinct,'Repeated groups':r.groups,'Extra copies':r.extra,'Marked groups':queue.length,'Decisions recorded':Object.keys(item.decisions).length})}
       {x && metrics({['Net amount · '+x.code]:x.net,[stats?.undated?'Undated rows in currency':'Dated rows in currency']:x.rows,'Zero or negative':x.nonpositive})}
+      {r.canonical && <section className={card}><h2 className="font-semibold">Canonical schema coverage</h2><p>{Object.keys(r.canonical.mapped).length} mapped source fields · {r.canonical.missing.length} unavailable fields</p><details><summary>Field quality and source mapping</summary>{Object.entries(r.canonical.nulls).map(([field,n])=><div key={field} className="flex flex-wrap justify-between gap-2 text-sm"><span>{field.replaceAll('_',' ')} · {r.canonical?.mapped[field]??'No source column'}</span><span>{n} null · {r.canonical?.invalid[field]} invalid</span></div>)}</details></section>}
       <section className={card}><h2 className="font-semibold">Coverage</h2>
         <p className={hint}>Date order · {item.order} · Source amounts include repeats, credits and all statuses. No currency conversion.</p>
         {stats?.needs ? <p>Totals require {stats.needs.join(', ')}. Reopen the file in Datasets to change matches.</p> :
@@ -80,7 +84,10 @@ function Workspace({item,path}:{item:Snapshot,path:string}){
         {!!stats?.other_codes && <p>{stats.other_codes} additional currency codes outside the top 20 are omitted.</p>}
         <Link className="inline-block text-[var(--primary)]" to="/intelligence">Review repeated rows →</Link>
       </section>
-      {x && <div className="grid gap-4 xl:grid-cols-2">{x.months.length>0 && list('Latest 12 available months',x.months)}
+      <section className={card}><h2 className="font-semibold">Data review flow</h2><div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{[[r.rows,"Source rows"],[r.distinct,"Distinct rows"],[r.groups,"Repeated groups"],[queue.length,"Marked groups"]].map(([n,label])=><div key={label} className="border border-[var(--border)] rounded-lg p-3 text-center"><strong className="text-xl">{n}</strong><p className={hint}>{label}</p></div>)}</div><p className={hint}>Counts describe review stages, not confirmed losses.</p></section>
+      {x && <div className="grid gap-4 lg:grid-cols-2">{x.months.length>0 && list('Latest 12 available months',x.months,true)}
+        {!!x.years?.length && list('Annual net amount',x.years,true)}
+        {Object.entries(x.dimensions??{}).filter(([,rows])=>rows.length).map(([key,rows])=><div key={key}>{list(key.replaceAll('_',' '),rows)}</div>)}
         {!!x.products?.length && list('Leading products',x.products)}
         {!!x.bands?.length && list('Amount sign distribution (row counts)',x.bands)}
         {!!x.vendors.length && list('Leading vendors',x.vendors.slice(0,5))}</div>}

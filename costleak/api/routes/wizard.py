@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from costleak.ingestion.adaptive import profile, hints
 from costleak.ingestion.schema_intelligence import recognize
+from costleak.ingestion.value_intelligence import profile_values, assess_compatibility
 from costleak.ingestion.insights import summarize
 from costleak.core.schema import REQUIRED_COLUMNS
 from costleak.dashboard.services.analysis import DashboardAnalysisService
@@ -33,7 +34,7 @@ def read_frame(path, preview):
     if path.suffix == ".csv":
         with path.open(encoding="utf-8-sig", newline="") as source:
             headers = next(csv.reader(source, strict=True))
-        frame = pl.read_csv(path, infer_schema=False, n_rows=5 if preview else None)
+        frame = pl.read_csv(path, infer_schema=False, n_rows=1000 if preview else None)
     elif path.suffix == ".xlsx":
         from openpyxl import load_workbook
         book = load_workbook(path, read_only=True, data_only=True)
@@ -49,7 +50,7 @@ def read_frame(path, preview):
         frame = pl.read_excel(path, engine="calamine",
                               schema_overrides={h: pl.String for h in headers})
     else:
-        frame = pl.read_parquet(path, n_rows=5 if preview else None)
+        frame = pl.read_parquet(path, n_rows=1000 if preview else None)
         headers = frame.columns
     check_headers(headers)
     if headers != frame.columns:
@@ -57,6 +58,16 @@ def read_frame(path, preview):
     if not frame.height:
         reject("No transaction rows found.")
     return frame
+
+
+def enriched_recognition(frame):
+    matches = recognize(frame.columns)
+    for match in matches:
+        values = profile_values(frame[match["column"]].head(1000))
+        match["value_profile"] = values
+        for candidate in match["candidates"]:
+            candidate["compatibility"] = assess_compatibility(candidate["field"], values)
+    return matches
 
 
 def check_headers(headers):
@@ -151,13 +162,21 @@ def install(router, lock, sessions, overview):
                                 unit,date_order,json.loads(mapping),REQUIRED_COLUMNS,len(content)>uploads.MAX_UPLOAD_BYTES)
                         except ValueError:
                             reject("Check your mapping. Use each source column only once in the review.")
+                        from costleak.ingestion.canonical import normalize
+                        canonical_mapping = {k:v for k,v in json.loads(mapping).items() if v}
+                        for k,v in (("total_amount",value_field),("payment_date",date_field),("currency",currency_field)):
+                            if v and v not in [source for field,source in canonical_mapping.items() if field != k]:
+                                canonical_mapping[k] = v
+                        if vendor_field and vendor_field not in canonical_mapping.values() and not canonical_mapping.get("supplier_name"):
+                            canonical_mapping["supplier_name"] = vendor_field
+                        _, report["canonical"] = normalize(frame,canonical_mapping,date_order,unit)
                         return JSONResponse(report,headers={"Cache-Control":"no-store"})
                     suggested = suggestions(frame.columns)
                     if action=="preview":
                         return JSONResponse({
                             "columns": frame.columns, "required": list(REQUIRED_COLUMNS),
                             "suggested": suggested, "hints":hints(frame.columns,suggested),
-                            "schema_intelligence": recognize(frame.columns),
+                            "schema_intelligence": enriched_recognition(frame),
                             "rows": [[None if x is None else str(x)[:120] for x in row]
                                      for row in frame.head(5).iter_rows()],
                         }, headers={"Cache-Control":"no-store"})

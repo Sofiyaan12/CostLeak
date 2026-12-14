@@ -53,6 +53,9 @@ def summarize(frame, fields, code, order, mapping, required, large):
     product_col = mapping.get("product_id") or mapping.get("product_name")
     pi = columns.index(product_col) if product_col else None
     activity = {}
+    dimensions = {k: defaultdict(Counter) for k in ("department", "category", "payment_method", "payment_status")}
+    dimension_indices = {k: columns.index(mapping[k]) for k in dimensions if mapping.get(k)}
+    yearly = defaultdict(Counter)
     blank = Counter()
 
     @lru_cache(maxsize=4096)
@@ -88,6 +91,12 @@ def summarize(frame, fields, code, order, mapping, required, large):
         bands[cur]["Negative" if cents<0 else "Zero" if cents==0 else "Positive"]+=1
         if pi is not None and row[pi] is not None and str(row[pi]).strip():
             products[cur][str(row[pi]).strip()]+=cents
+        for key, index in dimension_indices.items():
+            label = str(row[index]).strip() if row[index] is not None else ""
+            if label:
+                dimensions[key][cur][label] += cents
+        if month is not None:
+            yearly[cur][month[:4]] += cents
         totals[cur]+=cents
         counts[cur]+=1
         nonpositive[cur]+=int(cents<=0)
@@ -109,6 +118,8 @@ def summarize(frame, fields, code, order, mapping, required, large):
     for cur,_ in counts.most_common(20):
         result["totals"].append(dict(code=cur,rows=counts[cur],net=display(totals[cur]),
             nonpositive=nonpositive[cur],blank=blank[cur],
+            dimensions={key:[[k[:160],display(v)] for k,v in groups[cur].most_common(10)] for key,groups in dimensions.items()},
+            years=[[k,display(v)] for k,v in sorted(yearly[cur].items())],
             products=[[k[:160],display(v)] for k,v in products[cur].most_common(10)],
             bands=[[k,str(bands[cur][k])] for k in ("Negative","Zero","Positive")],
             frequent=[[name[:160],display(value)] for name,value in

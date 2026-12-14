@@ -12,13 +12,14 @@ import './import.css'
 type Mapping = Record<string, string>
 type Preview = {columns:string[], required:string[], suggested:Mapping, hints?:Record<string,string[]>, schema_intelligence?:SchemaMatch[], rows:(string|null)[][]}
 export type Report = {
+  canonical?:{rows:number,mapped:Record<string,string>,missing:string[],invalid:Record<string,number>,nulls:Record<string,number>}
   examples?:{first:number,second:number,count:number}[]
   insights?: {
     screening?:{title:string,eligible:boolean,count:number,examples:{row:number,group:string,observed:string,baseline:string}[]}[],
     undated?:boolean, rules:{title:string,reason:string}[], needs?:string[], included:number,
     excluded:Record<string,number>,other_codes:number,
     totals:{code:string,rows:number,net:string,nonpositive:number,blank:number,
-      products?:string[][],bands?:string[][],frequent?:string[][],vendors:string[][],months:string[][]}[]
+      dimensions?:Record<string,string[][]>,years?:string[][],products?:string[][],bands?:string[][],frequent?:string[][],vendors:string[][],months:string[][]}[]
   }
   rows:number, distinct:number, groups:number, extra:number,
   missing:{column:string,count:number,sample:number[]}[],

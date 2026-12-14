@@ -4,6 +4,7 @@ export type SchemaCandidate = {
   field: string
   score: number
   reason: string
+  compatibility?: {status:string, compatible_ratio:number|null}
 }
 
 export type SchemaMatch = {
@@ -11,6 +12,7 @@ export type SchemaMatch = {
   candidates: SchemaCandidate[]
   ambiguous: boolean
   requires_confirmation: boolean
+  value_profile?: {sampled:number, missing:number, dominant_type:string|null}
 }
 
 type Props = {
@@ -59,6 +61,7 @@ export default function SchemaIntelligence({
           {recognized.map(match => (
             <div className="ci-schema-card" key={match.column}>
               <strong>{match.column}</strong>
+              {match.value_profile && <span className="ci-muted">Sample: {match.value_profile.sampled} rows · {match.value_profile.missing} missing · {match.value_profile.dominant_type || "No values"}</span>}
 
               {match.ambiguous && (
                 <div className="ci-schema-warning">
@@ -78,6 +81,7 @@ export default function SchemaIntelligence({
                   <div className="ci-schema-candidate" key={candidate.field}>
                     <div className="ci-schema-info">
                       <span>{fieldName(candidate.field)}</span>
+                      {candidate.compatibility && <span className="ci-muted">Value check: {candidate.compatibility.status.replaceAll("_", " ")}</span>}
 
                       <span className="ci-muted">
                         {reasons[candidate.reason] || candidate.reason}
