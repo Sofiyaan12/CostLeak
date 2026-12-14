@@ -129,7 +129,7 @@ def install(router, lock, sessions, overview):
                     value_field: str = Form(""), vendor_field: str = Form(""),
                     currency_field: str = Form(""), unit: str = Form(""),
                     reference: str = Form(""), date_field: str = Form(""),
-                    date_order: Literal["auto","DMY","MDY"] = "auto"):
+                    date_order: Literal["auto","DMY","MDY"] = "auto", persist: bool = Form(False)):
         acquired = False
         try:
             filename = Path(file.filename or "").name
@@ -169,7 +169,10 @@ def install(router, lock, sessions, overview):
                                 canonical_mapping[k] = v
                         if vendor_field and vendor_field not in canonical_mapping.values() and not canonical_mapping.get("supplier_name"):
                             canonical_mapping["supplier_name"] = vendor_field
-                        _, report["canonical"] = normalize(frame,canonical_mapping,date_order,unit)
+                        canonical_frame, report["canonical"] = normalize(frame,canonical_mapping,date_order,unit)
+                        if persist:
+                            from costleak.ingestion.warehouse import save
+                            report["warehouse_id"] = save(canonical_frame, {"name":filename,"headers":frame.columns,"mapped":canonical_mapping,"rows":frame.height,"source_sha256":sha256(content).hexdigest(),"date_order":date_order,"unit":unit})
                         return JSONResponse(report,headers={"Cache-Control":"no-store"})
                     suggested = suggestions(frame.columns)
                     if action=="preview":
