@@ -107,3 +107,17 @@ def validate_snapshot(key: str):
         return {'integrity': verify_files(folder, key), 'rows': rows, 'row_count_matches': rows == info['rows'], 'screening': screen_rows(records())}
     except (ValueError, FileNotFoundError, OSError) as exc:
         raise HTTPException(422, detail='Snapshot validation unavailable') from exc
+
+@router.get('/intelligence/{key}')
+def intelligence_snapshot(key: str):
+    from costleak.enterprise.rc_intelligence import intelligence
+    import pyarrow.parquet as pq
+    try:
+        warehouse.metadata(key)
+        source = pq.ParquetFile(warehouse.location(key)/'data.parquet')
+        def records():
+            for batch in source.iter_batches(batch_size=8192, columns=['currency', 'total_amount']):
+                yield from batch.to_pylist()
+        return intelligence(records(), warehouse.analytics(key)['totals'])
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        raise HTTPException(422, detail='Intelligence unavailable') from exc
