@@ -75,3 +75,6 @@ app.include_router(
 
 from costleak.api.routes.warehouse import router as warehouse_router
 app.include_router(warehouse_router,prefix='/api/v1')
+
+from costleak.enterprise.security import guard
+app.middleware('http')(guard)

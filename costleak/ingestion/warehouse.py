@@ -80,23 +80,26 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
     from datetime import date
     if start and end and date.fromisoformat(start)>date.fromisoformat(end):
         raise ValueError('Invalid date range')
-    scan = pl.scan_parquet(location(key)/'data.parquet')
-    for field,value in [('currency',currency),('supplier_name',supplier),('department',department)]:
-        if value is not None:
-            scan = scan.filter(pl.col(field)==value)
-    if start: scan=scan.filter(pl.col('payment_date')>=date.fromisoformat(start))
-    if end: scan=scan.filter(pl.col('payment_date')<=date.fromisoformat(end))
     # Python integer cents avoid overflow in aggregate decimal sums.
     totals,counts,months = Counter(),Counter(),defaultdict(Counter)
-    frame=scan.select('currency','total_amount','payment_date').collect()
+    import pyarrow.parquet as pq
     excluded=0
-    for cur,amount,day in frame.iter_rows():
-        if cur is None or amount is None:
-            excluded+=1
-            continue
-        cents=int(amount*100)
-        totals[cur]+=cents; counts[cur]+=1
-        if day: months[cur][day.isoformat()[:7]]+=cents
+    row_count=0
+    for batch in pq.ParquetFile(location(key)/'data.parquet').iter_batches(batch_size=8192, columns=['currency','total_amount','payment_date','supplier_name','department']):
+        for row in batch.to_pylist():
+            cur,amount,day=row['currency'],row['total_amount'],row['payment_date']
+            if currency is not None and cur!=currency: continue
+            if supplier is not None and row['supplier_name']!=supplier: continue
+            if department is not None and row['department']!=department: continue
+            if start and (day is None or day<date.fromisoformat(start)): continue
+            if end and (day is None or day>date.fromisoformat(end)): continue
+            row_count+=1
+            if cur is None or amount is None:
+                excluded+=1
+                continue
+            cents=int(amount*100)
+            totals[cur]+=cents; counts[cur]+=1
+            if day: months[cur][day.isoformat()[:7]]+=cents
     def money(n): return format(Decimal(n)/100,'.2f')
     result=[]
     for cur in sorted(totals):
@@ -108,7 +111,7 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
             year=f'{y-1:04d}-{m:02d}'
             comparisons.append({'month':month,'net':money(n),'mom_delta':money(n-periods[prior]) if prior in periods else None,'yoy_delta':money(n-periods[year]) if year in periods else None})
         result.append({'currency':cur,'net':money(totals[cur]),'rows':counts[cur],'months':comparisons})
-    return {'rows':frame.height,'excluded':excluded,'totals':result}
+    return {'rows':row_count,'excluded':excluded,'totals':result}
 
 
 def filter_options(key):

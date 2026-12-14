@@ -59,3 +59,35 @@ def export(key: str):
         return FileResponse(warehouse.location(key)/'data.parquet', filename=f'{key}.parquet')
     except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(422, detail='Invalid snapshot') from exc
+
+@router.post('/analyze/{key}')
+def analyze_snapshot(key: str):
+    import polars as pl
+    from costleak.api.routes.analysis import analysis_lock, build_overview, sessions
+    from costleak.dashboard.services.analysis import DashboardAnalysisService
+    from costleak.ingestion.validator import DataValidator
+    if not analysis_lock.acquire(blocking=False):
+        raise HTTPException(409, detail='Another analysis is running.')
+    try:
+        info = warehouse.metadata(key)
+        if pl.scan_parquet(warehouse.location(key)/'data.parquet').select(pl.len()).collect().item() > 100_000:
+            raise HTTPException(422, detail='Full detection requires a snapshot within the 100,000 row interactive limit. Use aggregate analytics for larger snapshots.')
+        frame = pl.read_parquet(warehouse.location(key)/'data.parquet')
+        validation = DataValidator().validate(frame)
+        if not validation.is_valid:
+            raise HTTPException(422, detail='Full detection requires valid complete transactions. Use Warehouse analytics for partial snapshots. ' + ' '.join(f'{i.description} ({i.affected_rows} rows).' for i in validation.issues))
+        result = DashboardAnalysisService().analyze_frame(frame, 'warehouse-'+key)
+        sid = sessions.add(result=result, dataset_name=info['name'], is_demo=False)
+        return build_overview(sid, sessions.get(sid))
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(422, detail='Snapshot unavailable or invalid for full detection.') from exc
+    finally:
+        analysis_lock.release()
+
+@router.get('/review/{key}')
+def adaptive_review(key: str):
+    from costleak.enterprise.universal import review
+    try:
+        return review(key)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc

@@ -72,11 +72,11 @@ function Workspace({item,path}:{item:Snapshot,path:string}){
         {stats.totals.map(t=><option key={t.code}>{t.code}</option>)}</select>}
       <Link className={action} to="/datasets">Manage dataset</Link></div>
     </div>
-    <p className={hint}>Stored in this tab through refresh. Export before closing or switching. Repeated records require investigation. No verified losses or recoveries.</p>
+    <p className={hint}>{r.warehouse_id?'Canonical snapshot review: repeated rows refer to normalized records, not necessarily identical source records. ':''}Stored in this tab through refresh. Export before closing or switching. Repeated records require investigation. No verified losses or recoveries.</p>
     {home && <>
       {metrics({'Rows reviewed':r.rows,'Distinct rows':r.distinct,'Repeated groups':r.groups,'Extra copies':r.extra,'Marked groups':queue.length,'Decisions recorded':Object.keys(item.decisions).length})}
       {x && metrics({['Net amount · '+x.code]:x.net,[stats?.undated?'Undated rows in currency':'Dated rows in currency']:x.rows,'Zero or negative':x.nonpositive})}
-      {r.canonical && <section className={card}><h2 className="font-semibold">Canonical schema coverage</h2><p>{Object.keys(r.canonical.mapped).length} mapped source fields · {r.canonical.missing.length} unavailable fields</p><details><summary>Field quality and source mapping</summary>{Object.entries(r.canonical.nulls).map(([field,n])=><div key={field} className="flex flex-wrap justify-between gap-2 text-sm"><span>{field.replaceAll('_',' ')} · {r.canonical?.mapped[field]??'No source column'}</span><span>{n} null · {r.canonical?.invalid[field]} invalid</span></div>)}</details></section>}
+      {r.canonical && <section className={card}><h2 className="font-semibold">Canonical schema coverage</h2><p>{Object.keys(r.canonical.mapped).length} mapped source fields · {r.canonical.missing.length} unavailable fields</p><details><summary>Field quality and source mapping</summary>{Object.entries(r.canonical.nulls).map(([field,n])=><div key={field} className="flex flex-wrap justify-between gap-2 text-sm"><span>{field.replaceAll('_',' ')} · {r.canonical?.mapped[field]??'No source column'}</span><span>{n} null · {r.canonical?.invalid[field]??'unknown'} invalid</span></div>)}</details></section>}
       <section className={card}><h2 className="font-semibold">Coverage</h2>
         <p className={hint}>Date order · {item.order} · Source amounts include repeats, credits and all statuses. No currency conversion.</p>
         {stats?.needs ? <p>Totals require {stats.needs.join(', ')}. Reopen the file in Datasets to change matches.</p> :

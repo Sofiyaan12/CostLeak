@@ -30,3 +30,26 @@ def test_snapshot_management(tmp_path, monkeypatch):
     warehouse.delete(merged)
     warehouse.delete(a)
     assert [s['id'] for s in warehouse.catalog()] == [b]
+
+
+def test_partial_snapshot_full_analysis_rejected(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from costleak.api.main import app
+    monkeypatch.setenv('COSTLEAK_WAREHOUSE', str(tmp_path))
+    frame, _ = normalize(pl.DataFrame({'a':['10.50'],'c':['EUR']}), {'total_amount':'a','currency':'c'})
+    key = warehouse.save(frame, {'name':'partial','rows':1})
+    with TestClient(app) as client:
+        assert client.post('/api/v1/warehouse/analyze/'+key).status_code == 422
+        assert client.get('/api/v1/warehouse/analytics/'+key).json()['totals'][0]['net'] == '10.50'
+
+
+def test_adaptive_warehouse_review(tmp_path, monkeypatch):
+    from costleak.enterprise.universal import review
+    monkeypatch.setenv('COSTLEAK_WAREHOUSE',str(tmp_path))
+    frame,_=normalize(pl.DataFrame({'a':['10.50'],'c':['EUR']}),{'total_amount':'a','currency':'c'})
+    a=warehouse.save(frame,{'name':'partial','rows':1})
+    b=warehouse.save(frame,{'name':'other','rows':1})
+    result=review(warehouse.merge([a,b]))['report']
+    assert result['rows']==2
+    assert result['insights']['totals'][0]['net']=='21.00'
+    assert 'supplier_id' in result['canonical']['missing']
