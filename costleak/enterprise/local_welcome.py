@@ -5,31 +5,16 @@ import time
 import webbrowser
 from pathlib import Path
 
+from costleak.enterprise.private_storage import prepare_workspace, private_umask
+
 
 def launch(no_browser=False, port=8000, root=None):
     import uvicorn
     from fastapi.responses import PlainTextResponse
-    os.umask(0o077)
+    private_umask()
     if os.getenv("COSTLEAK_ADMIN_TOKEN") or os.getenv("COSTLEAK_READER_TOKEN"):
         raise RuntimeError("Unset legacy token settings for local-only mode")
-    if root is None:
-        root = Path.home() / ".costleak"
-        if root.is_symlink():
-            raise ValueError("Workspace must not be a symbolic link")
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-
-    root = Path(root).expanduser().resolve()
-
-    if not root.is_dir() or root.stat().st_mode & 0o077:
-        raise ValueError("Use an existing private workspace directory")
-
-    for name in ("warehouse", "workflow", "audit"):
-        folder = root / name
-        if folder.is_symlink():
-            raise ValueError("Workspace subdirectories must not be symbolic links")
-        folder.mkdir(mode=0o700, exist_ok=True)
-        if folder.stat().st_mode & 0o077:
-            raise ValueError(f"Workspace directory is not private: {folder}")
+    root = prepare_workspace(root)
 
     os.environ.update(
         COSTLEAK_WAREHOUSE=str(root / "warehouse"),

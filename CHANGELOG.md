@@ -1,5 +1,12 @@
 # CostLeak Changelog
 
+## 1.0.1 — Cross-platform Compatibility Update
+
+- Fixed the Windows startup error `Use an existing private workspace directory` by using native Windows ACLs for local storage. Private workspaces can be reopened without converting financial data.
+- Reject unsafe Windows grants and reparse points. Retain private POSIX modes and reject redirected workspace roots.
+- Fixed Windows directory restore, exclusive workspace locks, temporary-directory selection and database handle cleanup.
+- Added an installed-wheel compatibility matrix for Windows, macOS and Linux with Python 3.12–3.14.
+
 ## 1.0.0
 
 ### Added

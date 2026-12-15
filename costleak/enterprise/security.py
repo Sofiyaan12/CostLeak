@@ -1,4 +1,5 @@
 """Optional single-workspace API access control. Not tenant isolation."""
+from contextlib import closing
 import os, hmac, sqlite3, base64, binascii
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,7 +8,7 @@ from fastapi.responses import JSONResponse
 def audit(role, method, path, status):
     root=Path(os.environ.get('COSTLEAK_AUDIT_DIR',Path.home()/'.costleak'))
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
-    with sqlite3.connect(root/'access.sqlite3') as db:
+    with closing(sqlite3.connect(root/'access.sqlite3')) as db, db:
         db.execute('CREATE TABLE IF NOT EXISTS access (time TEXT, role TEXT, method TEXT, path TEXT, status INTEGER)')
         db.execute('INSERT INTO access VALUES (?,?,?,?,?)',(datetime.now(timezone.utc).isoformat(),role,method,path,status))
 

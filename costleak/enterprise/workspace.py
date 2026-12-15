@@ -1,11 +1,11 @@
 """Local, one process and private directory per workspace. No network deployment."""
-
-import sys
 import argparse, getpass, hashlib, hmac, os, re, secrets, sqlite3, time
 from contextlib import contextmanager
 from pathlib import Path
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
+
+from costleak.enterprise.private_storage import exclusive_lock, private_directory, private_umask
 
 
 @contextmanager
@@ -239,10 +239,8 @@ def main():
     p.add_argument("--role", choices=["admin", "reader", "disabled"], default="reader")
     p.add_argument("--port", type=int, default=8181)
     a = p.parse_args()
-    root = a.root.resolve()
-    os.umask(0o077)
-    if root.exists() and root.stat().st_mode & 0o077:
-        p.error("Use a private directory with permissions 700")
+    private_umask()
+    root = private_directory(a.root, create=bool(a.user))
     if a.user:
         return account(
             root,
@@ -267,15 +265,11 @@ def main():
         verify_dashboard()
     if a.tenant and not re.fullmatch("[a-z][a-z0-9-]{0,30}", a.tenant):
         p.error("Invalid tenant")
-    if sys.platform != "win32":
-        import fcntl
-
-        lock = (root / "workspace.lock").open("a")
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     app.middleware("http")(gate(root, a.port, a.tenant))
-    uvicorn.run(
-        app, host="127.0.0.1", port=a.port, proxy_headers=False, access_log=False
-    )
+    with exclusive_lock(root / "workspace.lock"):
+        uvicorn.run(
+            app, host="127.0.0.1", port=a.port, proxy_headers=False, access_log=False
+        )
 
 
 if __name__ == "__main__":

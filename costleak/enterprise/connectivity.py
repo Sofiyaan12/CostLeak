@@ -1,4 +1,5 @@
 """Local read-only SQLite extraction; ERP exports use the existing import wizard."""
+from contextlib import closing
 import csv, sqlite3, re
 from pathlib import Path
 
@@ -8,7 +9,7 @@ def export_sqlite(database, table, destination, max_rows=100_000):
     path=Path(destination)
     created=False
     try:
-        with sqlite3.connect(Path(database).resolve().as_uri()+'?mode=ro',uri=True) as db:
+        with closing(sqlite3.connect(Path(database).resolve().as_uri()+'?mode=ro',uri=True)) as db, db:
             db.execute('PRAGMA query_only=ON')
             cursor=db.execute(f'SELECT * FROM "{table}" LIMIT ?', (max_rows+1,))
             with path.open('x',newline='',encoding='utf-8') as f:

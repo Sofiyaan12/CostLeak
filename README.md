@@ -10,15 +10,23 @@ Built by Mohammed Sofiyaan.
 
 ## Installation
 
+CostLeak 1.0.1 fixes Windows startup after a successful pip install.
+Windows uses native access control lists for the workspace. macOS and
+Linux use private directories owned by the current user.
+
 Requires Python 3.12 or later.
 
 ```sh
-pip install costleak
-costleak launch
+python -m pip install --upgrade costleak==1.0.1
+python -m costleak.cli launch
 ```
 
 The dashboard opens locally in your browser at
 http://127.0.0.1:8000/welcome.
+
+The `costleak launch` command is equivalent. For Anaconda, activate the
+intended environment before installing and launching. See the
+[installation guide](docs/installation.md) for workspace requirements.
 
 No cloud account or Node.js installation is required when using
 the precompiled wheel.
@@ -42,7 +50,7 @@ the precompiled wheel.
 
 ## Verified performance
 
-Development validation on an Apple M3 MacBook Air:
+Version 1.0.0 development validation on an Apple M3 MacBook Air:
 
 | Benchmark | Result |
 |---|---:|

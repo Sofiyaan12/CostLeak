@@ -1,5 +1,4 @@
 """Trusted local job runner. PostgreSQL credentials stay outside job files."""
-
 from contextlib import contextmanager, closing
 import csv, json, os, re, sqlite3, time, argparse
 from itertools import islice
@@ -9,6 +8,8 @@ from decimal import Decimal
 import polars as pl
 from costleak.ingestion import warehouse
 from costleak.ingestion.canonical import normalize
+
+from costleak.enterprise.private_storage import private_umask
 
 PROFILES = {
     "sap": {
@@ -129,7 +130,7 @@ def run(job):
         if r["currency"] in limits and Decimal(r["net"]) > limits[r["currency"]]
     ]
     result = dict(snapshot=key, alerts=alerts)
-    with sqlite3.connect(warehouse.root() / "job-history.db") as db:
+    with closing(sqlite3.connect(warehouse.root() / "job-history.db")) as db, db:
         db.execute(
             "create table if not exists jobs(snapshot text,at integer,alerts text)"
         )
@@ -147,9 +148,9 @@ if __name__ == "__main__":
     a = p.parse_args()
     if a.interval and a.interval < 60:
         p.error("Minimum interval is 60 seconds")
-    os.umask(0o077)
+    private_umask()
     while True:
-        print(json.dumps(run(json.loads(a.job.read_text()))), flush=True)
+        print(json.dumps(run(json.loads(a.job.read_text(encoding="utf-8")))), flush=True)
         if not a.interval:
             break
         time.sleep(a.interval)

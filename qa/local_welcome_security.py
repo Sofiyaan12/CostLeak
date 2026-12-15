@@ -31,7 +31,7 @@ def check(python, default_root=False):
             key: value for key, value in os.environ.items()
             if not key.startswith("COSTLEAK_")
         }
-        env["HOME"] = str(home)
+        env["HOME"] = env["USERPROFILE"] = str(home)
         for key in (
             "COSTLEAK_ADMIN_TOKEN",
             "COSTLEAK_READER_TOKEN",
@@ -113,7 +113,15 @@ def check(python, default_root=False):
                 ):
                     assert directory.is_dir(), directory
                     assert not directory.is_symlink(), directory
-                    assert directory.stat().st_mode & 0o777 == 0o700, directory
+                    if os.name == "nt":
+                        import win32security as sec
+                        sd = sec.GetNamedSecurityInfo(
+                            str(directory), sec.SE_FILE_OBJECT, sec.DACL_SECURITY_INFORMATION
+                        )
+                        assert sd.GetSecurityDescriptorControl()[0] & sec.SE_DACL_PROTECTED
+                        assert sd.GetSecurityDescriptorDacl() is not None
+                    else:
+                        assert directory.stat().st_mode & 0o777 == 0o700, directory
 
                 if not default_root:
                     assert not (home / ".costleak").exists()

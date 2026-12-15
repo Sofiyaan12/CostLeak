@@ -41,6 +41,7 @@ pydantic_core==2.50.5
 pydeck==0.9.4
 Pygments==2.21.0
 pytest==9.2.0
+pywin32>=311; sys_platform == "win32"
 python-dateutil==4.0.0
 python-multipart==0.0.34
 RapidFuzz==3.14.7

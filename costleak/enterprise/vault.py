@@ -1,8 +1,9 @@
 """Offline encrypted local workspace backup. Restore only to a new directory."""
-
 import argparse, os, sqlite3, tarfile, tempfile
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+from costleak.enterprise.private_storage import private_directory, private_key, private_umask
 
 
 def crypt(key, iv, tag=None):
@@ -29,7 +30,7 @@ def backup(root, dest, key):
 
             with tarfile.open(mode="w|", fileobj=Writer()) as tar:
                 for path in root.rglob("*"):
-                    if path.is_symlink() or (
+                    if path.is_symlink() or path.is_junction() or (
                         not path.is_dir()
                         and (not path.is_file() or path.stat().st_nlink != 1)
                     ):
@@ -47,6 +48,8 @@ def restore(src, dest, key):
         raise FileExistsError(dest)
     with tempfile.TemporaryDirectory(dir=dest.parent) as folder, src.open("rb") as f:
         folder = Path(folder)
+        if os.name == "nt":
+            private_directory(folder)
         iv = f.read(12)
         remaining = f.seek(-16, 2) - 12
         dec = crypt(key, iv, f.read(16)).decryptor()
@@ -84,6 +87,10 @@ def restore(src, dest, key):
                 continue
             if not verify_files(snapshot, snapshot.name):
                 raise ValueError("Snapshot failed verification")
+        if os.name == "nt":
+            # Windows rename fails if the destination exists, even when empty.
+            stage.rename(dest)
+            return
         dest.mkdir(mode=0o700)
         try:
             stage.replace(dest)
@@ -98,8 +105,9 @@ if __name__ == "__main__":
     for arg in ("source", "destination", "key"):
         p.add_argument(arg, type=Path)
     args = p.parse_args()
-    os.umask(0o077)
-    if args.key.stat().st_mode & 0o077 or (
+    private_umask()
+    private_key(args.key)
+    if (
         args.mode == "backup"
         and args.key.resolve().is_relative_to(args.source.resolve())
     ):

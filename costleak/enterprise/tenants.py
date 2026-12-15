@@ -1,19 +1,17 @@
 """Trusted operator launcher for separate loopback tenant processes and encrypted Mac volumes."""
-
 import argparse, os, re, sys, subprocess, tempfile
 from pathlib import Path
 from contextlib import contextmanager
+
+from costleak.enterprise.private_storage import private_directory, private_umask
 
 
 def tenant_path(base, slug):
     if not re.fullmatch("[a-z][a-z0-9-]{0,30}", slug):
         raise ValueError("Use a short lowercase tenant name")
-    base = base.resolve()
-    base.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if base.stat().st_mode & 0o077:
-        raise ValueError("Require private tenant directory")
+    base = private_directory(base)
     path = base / slug
-    if path.is_symlink():
+    if path.is_symlink() or path.is_junction():
         raise ValueError("Tenant path must be a directory")
     return path
 
@@ -96,8 +94,8 @@ def start(root, slug, port):
             "--port",
             str(port),
         ],
-        env=dict(os.environ, TMPDIR=str(tmp)),
-        start_new_session=True,
+        env=dict(os.environ, TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp)),
+        start_new_session=os.name == "posix",
     )
     try:
         if child.wait():
@@ -114,7 +112,7 @@ if __name__ == "__main__":
     p.add_argument("--encrypted", action="store_true")
     p.add_argument("--port", type=int, default=8282)
     a = p.parse_args()
-    os.umask(0o077)
+    private_umask()
     path = tenant_path(a.base, a.tenant)
     if a.encrypted:
         if path.exists():

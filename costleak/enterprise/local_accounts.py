@@ -13,6 +13,8 @@ import threading
 import time
 import webbrowser
 
+from costleak.enterprise.private_storage import private_directory, private_umask
+
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
@@ -20,10 +22,7 @@ from costleak.enterprise.workspace import FORM, account, login
 
 
 def create_portal(base, port=8000):
-    base = Path(base).resolve()
-    base.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if base.stat().st_mode & 0o077:
-        raise ValueError('Account directory must be private')
+    base = private_directory(base)
     origin = f'http://127.0.0.1:{port}'
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     workers = {}
@@ -38,6 +37,7 @@ def create_portal(base, port=8000):
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                proc.wait()
     atexit.register(stop)
 
     def page(signup=False, message=''):
@@ -58,7 +58,7 @@ def create_portal(base, port=8000):
                 worker_port = sock.getsockname()[1]
             tmp = root / 'temp'
             tmp.mkdir(mode=0o700, exist_ok=True)
-            proc = subprocess.Popen([sys.executable, '-m', 'costleak.enterprise.workspace', str(root), '--tenant', slug, '--port', str(worker_port)], env=dict(os.environ, TMPDIR=str(tmp), COSTLEAK_ACCOUNT_PORTAL=origin))
+            proc = subprocess.Popen([sys.executable, '-m', 'costleak.enterprise.workspace', str(root), '--tenant', slug, '--port', str(worker_port)], env=dict(os.environ, TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp), COSTLEAK_ACCOUNT_PORTAL=origin))
             workers[slug] = proc, worker_port
             for _ in range(150):
                 if proc.poll() is not None:
@@ -121,7 +121,7 @@ def create_portal(base, port=8000):
 
 def launch(no_browser=False, port=8000):
     import uvicorn
-    os.umask(0o077)
+    private_umask()
     app = create_portal(Path.home()/'.costleak-accounts',port)
     server = uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,proxy_headers=False,access_log=False))
     if not no_browser:
