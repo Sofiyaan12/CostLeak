@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CostLeak · Local setup</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:30px 18px;background:radial-gradient(ellipse at 50% 0,#173640,#0b1720 55%,#08131b);color:#eef6f8;font:17px/1.55 system-ui,sans-serif}
+main{width:min(100%,570px)}
+header{display:flex;align-items:center;gap:12px;font-size:23px;letter-spacing:-1px}
+small{margin-left:auto;font-size:12px;letter-spacing:2px;color:#9ebfc2}
+svg{color:#69dfcb}
+section{margin:30px 0 22px;background:#12232ef5;border:1px solid #2c4550;border-radius:26px;box-shadow:0 26px 65px #02090d66;padding:clamp(24px,5vw,44px)}
+h1{font-size:clamp(32px,7vw,43px);letter-spacing:-1.9px;line-height:1.09;margin:15px 0 20px;text-wrap:balance}
+p{color:#c1d4dd;margin:0 0 24px}
+strong{color:#73e4cf;letter-spacing:2px;font-size:12px;text-transform:uppercase}
+button,a{display:block;width:100%;padding:15px 20px;font:inherit;font-weight:650;color:#07211f;background:#6be1ce;text-align:center;border:0;border-radius:14px;cursor:pointer;text-decoration:none}
+button:hover,a:hover{background:#92efdf}
+button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}
+footer{color:#a2bec8;font-size:14px;text-align:center}
+progress{width:100%;accent-color:#6be1ce}
+[hidden]{display:none}
+</style>
+<main>
+<header><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><b>CostLeak</b><small>1.1.0</small></header>
+<section>
+<strong>Local setup</strong>
+<div role="status"><h1>Set up CostLeak on this computer.</h1>
+<p>Start Docker Desktop first. Setup downloads CostLeak once and keeps your saved data in a private Docker volume. If you’re upgrading, back up your volume before continuing.</p></div>
+<button>Install or update CostLeak</button>
+<progress hidden aria-label="Setting up CostLeak"></progress>
+<a hidden href="http://127.0.0.1:8000/welcome">Open CostLeak →</a>
+</section>
+<footer>Your financial records stay on this computer.<br>Keep Docker Desktop running while you use CostLeak.</footer>
+</main>
+<script>
+const el=s=>document.querySelector(s),button=el('button')
+let timer
+function show(stage,body){
+ const loading=stage==='working',done=stage==='ready'
+ clearTimeout(timer)
+ el('h1').textContent=loading?'Setting up CostLeak…':done?'Your workspace is ready.':'Setup needs attention.'
+ el('p').textContent=body
+ button.hidden=loading||done
+ button.textContent='Try again'
+ el('progress').hidden=!loading
+ el('a').hidden=!done
+ if(loading)timer=setTimeout(check,850)
+}
+async function check(){
+ try{
+  const r=await fetch('status')
+  const s=await r.json()
+  if(s.Stage)show(s.Stage,s.Message)
+ }catch{show('error','Setup closed. Reopen the CostLeak Setup app to continue.')}
+}
+button.onclick=async()=>{
+ button.disabled=true
+ try{
+  const r=await fetch('install',{method:'POST',headers:{'X-CostLeak-Setup':'1'}})
+  if(!r.ok&&r.status!==409)throw Error()
+  await check()
+ }catch{show('error','Reopen CostLeak Setup and try again.')}
+ finally{button.disabled=false}
+}
+check()
+</script>
+</html>

@@ -1,5 +1,7 @@
 # Installing CostLeak 1.0.1
 
+For the upcoming graphical installation, see [Docker Edition](docker.md). The following instructions cover the published native release.
+
 Use Python 3.12 or later in a separate environment. For Anaconda, activate
 the environment first. For example, run `conda create -n costleak python=3.12`
 and then `conda activate costleak`. Use the same Python for installation and launch.

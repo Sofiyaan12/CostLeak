@@ -1,0 +1,14 @@
+# Direct dependencies for the packaged FastAPI dashboard only.
+# requirements.txt supplies the release constraints for both CPU architectures.
+duckdb
+fastapi
+fastexcel
+numpy
+openpyxl
+polars
+pyarrow
+python-multipart
+rapidfuzz
+reportlab
+requests
+uvicorn

@@ -126,8 +126,10 @@ def recorded_click(page, button, target):
     return response.value.json()
 
 
-def workspaces(browser, origin):
+def workspaces(browser, origin, route_guard=None):
     page = browser.new_page(accept_downloads=True, viewport={"width": 1440, "height": 900})
+    if route_guard:
+        page.context.route("**/*", route_guard)
     page.set_default_timeout(12000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

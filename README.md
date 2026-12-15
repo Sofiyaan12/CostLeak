@@ -10,6 +10,8 @@ Built by Mohammed Sofiyaan.
 
 ## Installation
 
+**Docker Edition 1.1.0 is in development.** See the [graphical setup and backup guide](docs/docker.md). Images and installers are unpublished. The current pip release remains available below.
+
 CostLeak 1.0.1 fixes Windows startup after a successful pip install.
 Windows uses native access control lists for the workspace. macOS and
 Linux use private directories owned by the current user.
