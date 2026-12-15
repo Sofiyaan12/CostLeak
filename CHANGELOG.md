@@ -1,5 +1,11 @@
 # CostLeak Changelog
 
+## 1.1.0 — Docker Edition (unreleased)
+
+- Add local graphical setup for prebuilt Linux ARM64 and AMD64 images, persistent named storage and Docker Desktop start and stop controls.
+- Add container isolation, loopback publishing, offline recovery tests and manually gated image distribution.
+- Keep native pip installation independent of Docker. Harden duplicate host and origin checks.
+
 ## 1.0.1 — Cross-platform Compatibility Update
 
 - Fixed the Windows startup error `Use an existing private workspace directory` by using native Windows ACLs for local storage. Private workspaces can be reopened without converting financial data.

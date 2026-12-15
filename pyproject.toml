@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "costleak"
-version = "1.0.1"
+version = "1.1.0"
 description = "Local financial intelligence and cost leakage screening"
 readme = "README.md"
 requires-python = ">=3.12"

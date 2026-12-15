@@ -1,0 +1,36 @@
+name: costleak
+services:
+  costleak:
+    image: ghcr.io/sofiyaan12/costleak:1.1.0
+    labels:
+      io.costleak.workspace: costleak-data
+    pull_policy: missing
+    user: "10001:10001"
+    read_only: true
+    init: true
+    restart: "no"
+    stop_grace_period: 45s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/var/lib/costleak
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=384m,mode=1777
+    logging:
+      driver: local
+      options:
+        max-size: 4m
+        max-file: "2"
+volumes:
+  data:
+    external: true
+    name: costleak-data
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: "127.0.0.1"

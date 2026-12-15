@@ -94,11 +94,11 @@ def run(python, home):
     cli = python.with_name("costleak.exe" if os.name == "nt" else "costleak")
     module = [str(python), "-I", "-m", "costleak.cli"]
     for cmd in ([str(cli)], module):
-        assert subprocess.check_output(cmd + ["--version"], env=env, cwd=home).strip() == b"1.0.1"
+        assert subprocess.check_output(cmd + ["--version"], env=env, cwd=home).strip() == b"1.1.0"
     code = (
         "import costleak,sys; from pathlib import Path; "
         "from importlib.metadata import version; "
-        "assert version('costleak')=='1.0.1'; "
+        "assert version('costleak')=='1.1.0'; "
         "base=Path(costleak.__file__).resolve().parent; "
         "assert base.is_relative_to(Path(sys.prefix).resolve()); "
         "print(base/'resources'/'integrated_transactions.csv')"

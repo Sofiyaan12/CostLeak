@@ -1,0 +1,59 @@
+name: Prepare Docker distribution
+on:
+  workflow_dispatch:
+    inputs:
+      authorization:
+        description: Enter publish-v1.1.0 only after explicit registry approval on tag v1.1.0
+        default: validate
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private == false
+    uses: ./.github/workflows/docker-compatibility.yml
+    with:
+      stage: ${{ github.ref == 'refs/tags/v1.1.0' && inputs.authorization == 'publish-v1.1.0' }}
+  publish:
+    needs: verify
+    if: github.repository == 'Sofiyaan12/CostLeak' && github.ref == 'refs/tags/v1.1.0' && inputs.authorization == 'publish-v1.1.0' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    environment: registry-release
+    permissions:
+      packages: write
+      contents: read
+    env:
+      REPO: ghcr.io/sofiyaan12/costleak
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verified-*
+          merge-multiple: true
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested images and pin setup to their shared index
+        run: |
+          set -euo pipefail
+          for cpu in amd64 arm64; do
+            docker load -i "$cpu.tar.gz"
+            docker tag "costleak-qa:dev-$cpu" "$REPO:1.1.0-$cpu"
+            docker push "$REPO:1.1.0-$cpu"
+          done
+          docker buildx imagetools create -t "$REPO:1.1.0" "$REPO:1.1.0-amd64" "$REPO:1.1.0-arm64"
+          digest=$(docker buildx imagetools inspect "$REPO:1.1.0" | awk '/^Digest:/ {print $2}')
+          mkdir installers
+          python scripts/build_setup.py --digest "$digest" --out installers > installers/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CostLeak-1.1.0-setup
+          path: installers/
+          retention-days: 1
