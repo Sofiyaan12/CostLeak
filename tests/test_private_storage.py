@@ -83,6 +83,19 @@ def assert_sealed(path):
 
 
 @windows
+def test_reopen_python_private_snapshot(tmp_path):
+    root = prepare_workspace(private_directory(tmp_path / "workspace"))
+    old = root / "warehouse" / "old snapshot"
+    old.mkdir(mode=0o700)
+    ledger = old / "data.parquet"
+    ledger.write_bytes(b"unchanged")
+    prepare_workspace(root)
+    assert ledger.read_bytes() == b"unchanged"
+    private_directory(old, create=False)
+    assert_sealed(old)
+
+
+@windows
 def test_upgrade_private_inherited_directory(tmp_path):
     import win32file
     import win32security as sec

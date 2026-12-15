@@ -8,6 +8,7 @@ from hashlib import sha256
 from collections import Counter, defaultdict
 import polars as pl
 from costleak.core.schema import TRANSACTION_SCHEMA
+from costleak.enterprise.private_storage import private_directory
 
 
 def root():
@@ -48,8 +49,8 @@ def save(frame, metadata):
     base = root()
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     with TemporaryDirectory(dir=base) as tmp:
-        stage = Path(tmp)/'snapshot'
-        stage.mkdir(mode=0o700)
+        # The rename retains the staged directory's ACL on Windows.
+        stage = private_directory(Path(tmp) / 'snapshot')
         if isinstance(frame, pl.LazyFrame):
             frame.sink_parquet(stage/'data.parquet', row_group_size=65536, engine='streaming')
         else:

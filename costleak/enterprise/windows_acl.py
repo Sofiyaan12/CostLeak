@@ -12,6 +12,7 @@ import winerror
 
 SYSTEM = "S-1-5-18"
 ADMINISTRATORS = "S-1-5-32-544"
+OWNER_RIGHTS = "S-1-3-4"
 INHERITED = 0x10  # INHERITED_ACE in the Windows SDK
 CHILDREN = rights.OBJECT_INHERIT_ACE | rights.CONTAINER_INHERIT_ACE
 
@@ -68,6 +69,16 @@ def inspect_acl(handle, user, path, directory):
         if kind != security.ACCESS_ALLOWED_ACE_TYPE or len(ace) != 3:
             raise ValueError(f"Unsupported Windows access rule: {path}")
         sid = security.ConvertSidToStringSid(ace[2])
+        # CPython mkdir(0700) grants OWNER RIGHTS (OW). Resolve it against
+        # this object's verified owner, including on inherited snapshot files.
+        # Re-seal managed directories with the explicit user's SID.
+        if sid == OWNER_RIGHTS:
+            protected = False
+            sid = owner
+            if owner == ADMINISTRATORS and security.CheckTokenMembership(
+                None, sd.GetSecurityDescriptorOwner()
+            ):
+                sid = user
         if sid not in {user, SYSTEM, ADMINISTRATORS}:
             raise ValueError(f"Workspace grants access to another Windows SID: {path}")
         if flags & INHERITED:

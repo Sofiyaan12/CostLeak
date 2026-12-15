@@ -63,8 +63,7 @@ def restore(src, dest, key):
                 remaining -= len(buf)
             tmp.write(dec.finalize())
             tmp.seek(0)
-            stage = folder / "workspace"
-            stage.mkdir(mode=0o700)
+            stage = private_directory(folder / "workspace")
             with tarfile.open(fileobj=tmp, mode="r:") as tar:
                 for member in tar:
                     if not member.isfile():
