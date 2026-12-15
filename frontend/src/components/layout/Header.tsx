@@ -1,11 +1,11 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 
-import { ThemeToggle } from '../ui/ThemeToggle'
 import { useHealth } from '../../hooks/useAnalysis'
 import { navigation } from './navigation'
 
 export function Header() {
+  const locationPort = window.location.port
   const health = useHealth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -22,7 +22,7 @@ export function Header() {
   return (
     <header
       className="
-        sticky top-0 z-20 flex min-h-16
+        cl-app-header sticky top-0 z-20 flex min-h-16
         flex-wrap items-center justify-between
         gap-3 border-b border-[var(--border)]
         bg-[var(--surface)] px-4 py-3 md:px-6
@@ -36,7 +36,7 @@ export function Header() {
 
         <div>
           <p className="text-xs text-[var(--text-secondary)]">
-            Workspace
+            CostLeak / Workspace
           </p>
 
           <h2 className="text-sm font-semibold">
@@ -66,7 +66,8 @@ export function Header() {
               : 'Backend unavailable'}
         </div>
 
-        <ThemeToggle />
+        {document.cookie.split('; ').includes('cl_session_'+locationPort+'_ui=1') &&
+          <form action="/workspace/logout" method="post" onSubmit={()=>sessionStorage.clear()}><button type="submit">Sign out</button></form>}
       </div>
 
       <select

@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   FileText,
   Database,
-  Settings,
+  Settings, CircleHelp, Mail,
 } from 'lucide-react'
 
 export const navigation = [
@@ -63,4 +63,6 @@ export const navigation = [
     path: '/system',
     icon: Settings,
   },
+  {label:'Help', path:'/help', icon:CircleHelp},
+  {label:'Contact developer', path:'/contact', icon:Mail},
 ]

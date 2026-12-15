@@ -84,8 +84,8 @@ def analyze_snapshot(key: str):
     try:
         folder = warehouse.verified_location(key)
         info = warehouse.metadata(key)
-        if pl.scan_parquet(folder/'data.parquet').select(pl.len()).collect().item() > 100_000:
-            raise HTTPException(422, detail='Full detection requires a snapshot within the 100,000 row interactive limit. Use aggregate analytics for larger snapshots.')
+        if pl.scan_parquet(folder/'data.parquet').select(pl.len()).collect().item() > 2_000_000:
+            raise HTTPException(422, detail='Full detection requires a snapshot within the 2,000,000 row interactive limit. Use aggregate analytics for larger snapshots.')
         frame = pl.read_parquet(folder/'data.parquet')
         validation = DataValidator().validate(frame)
         if not validation.is_valid:

@@ -142,3 +142,24 @@
   padding:5px 10px;
   font-size:12px;
 }
+
+.cl-import .ci-review-controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:16px;
+}
+.cl-import .ci-review-controls > .ci-field {
+  flex:1 1 min(100%,220px);
+  max-width:340px;
+}
+.cl-import .ci-review-controls > .ci-actions {
+  margin-left:auto;
+  border:0;
+  padding:0;
+}
+.cl-import .ci-review-controls input {height:42px}
+@container (max-width:600px) {
+  .cl-import .ci-review-controls > .ci-field,
+  .cl-import .ci-review-controls > .ci-actions {flex-basis:100%;max-width:none}
+}

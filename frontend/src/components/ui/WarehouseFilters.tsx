@@ -1,0 +1,14 @@
+import {useState,useId} from 'react'
+import {CalendarDays,ChevronDown,ChevronLeft,ChevronRight} from 'lucide-react'
+
+export function WarehouseChoice({label,value,options,onChange}:{label:string,value:string,options:string[],onChange:(v:string)=>void}){
+ const [search,setSearch]=useState('')
+ const id=useId()
+ return <div className="warehouse-picker"><label htmlFor={id}>{label}</label><details onToggle={e=>{if(!e.currentTarget.open)setSearch('')}}><summary id={id} className="cl-control warehouse-trigger">{value||`All ${label.toLowerCase()}`}<ChevronDown size={16}/></summary><div className="warehouse-popup"><input className="cl-control" aria-label={`Search ${label}`} placeholder="Search…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="warehouse-options">{['',...new Set([...options,...(value?[value]:[])])].filter(v=>!v||v.toLowerCase().includes(search.toLowerCase())).map(v=><button type="button" key={v} aria-pressed={v===value} onClick={e=>{onChange(v);const d=e.currentTarget.closest('details');if(d){d.open=false;d.querySelector('summary')?.focus()}}}>{v||`All ${label.toLowerCase()}`}</button>)}</div></div></details></div>
+}
+export function WarehouseDate({label,value,onChange}:{label:string,value:string,onChange:(v:string)=>void}){
+ const [month,setMonth]=useState(()=>value?new Date(value+'T12:00:00'):new Date())
+ const id=useId(), y=month.getFullYear(), m=month.getMonth(), offset=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate()
+ const iso=(d:number)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`
+ return <div className="warehouse-picker"><label htmlFor={id}>{label}</label><details onToggle={e=>{if(e.currentTarget.open)setMonth(value?new Date(value+'T12:00:00'):new Date())}}><summary id={id} className="cl-control warehouse-trigger">{value||'Select date'}<CalendarDays size={16}/></summary><div className="warehouse-popup"><div className="warehouse-trigger"><button type="button" aria-label="Previous month" onClick={()=>setMonth(new Date(y,m-1,1))}><ChevronLeft size={18}/></button><strong>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button type="button" aria-label="Next month" onClick={()=>setMonth(new Date(y,m+1,1))}><ChevronRight size={18}/></button></div><div className="warehouse-calendar">{['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=><span key={d}>{d}</span>)}{Array.from({length:offset},(_,i)=><span key={'blank'+i}/>)}{Array.from({length:days},(_,i)=><button type="button" key={i} aria-label={iso(i+1)} aria-pressed={value===iso(i+1)} onClick={e=>{onChange(iso(i+1));const d=e.currentTarget.closest('details');if(d){d.open=false;d.querySelector('summary')?.focus()}}}>{i+1}</button>)}</div><button type="button" onClick={e=>{onChange('');const d=e.currentTarget.closest('details');if(d){d.open=false;d.querySelector('summary')?.focus()}}}>Clear date</button></div></details></div>
+}

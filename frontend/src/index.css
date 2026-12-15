@@ -32,26 +32,6 @@
   --radius-lg: 14px;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-
-  --background: #f1f5f9;
-  --surface: #ffffff;
-  --surface-hover: #f8fafc;
-  --sidebar: #ffffff;
-  --border: #dbe3ed;
-
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-
-  --primary: #0369a1;
-  --primary-soft: #e0f2fe;
-  --success: #047857;
-  --warning: #92400e;
-  --danger: #b91c1c;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -546,3 +526,91 @@ button, a, input, select {
     min-width: 0 !important;
   }
 }
+
+/* Operations preview */
+:root {
+  --background:#0c141b; --surface:#131f29; --sidebar:#0e1821;
+  --surface-hover:#1c303b; --border:#293943; --primary:#63ddc7;
+  --primary-soft:#173b3a; --text-muted:#a3b5c1; --text-secondary:#b4c4d0;
+}
+main {overflow-wrap:anywhere}
+main h1 {font-size:clamp(1.45rem,2.2vw,2rem);letter-spacing:-.04em}
+main h2 {letter-spacing:-.018em}
+main .surface {box-shadow:0 3px 8px #05101506;min-width:0}
+main .metric svg,aside>div:first-child>svg {background:var(--primary-soft);border-radius:10px;padding:7px;width:34px;height:34px}
+main .metric .financial-value {font-size:clamp(1.25rem,2.05vw,1.85rem);margin-top:.6rem}
+main .metric {display:flex;flex-direction:column;justify-content:space-between}
+main .metric>div:first-child{align-items:center}
+aside a[aria-current="page"] {box-shadow:inset 3px 0 var(--primary);font-weight:650}
+main .welcome {padding:clamp(1.4rem,5vw,5rem);background:radial-gradient(circle at 88% 22%,var(--primary-soft),transparent 49%),var(--surface)}
+.welcome h2 {font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.04em}
+.welcome>a {width:fit-content}
+.welcome>a,.cl-import .ci-actions .ci-primary:not(:disabled) {background:var(--primary);color:var(--background)}
+.welcome a:hover,main summary:hover{text-decoration:underline}
+main summary {cursor:pointer}
+main table {font-variant-numeric:tabular-nums}
+main tbody tr:hover{background:var(--surface-hover)}
+.skip-link {position:fixed;left:12px;top:-8rem;padding:12px;background:var(--surface);z-index:60}
+.skip-link:focus{top:10px}
+@media(max-width:767px){
+  main .surface{padding:1rem}
+  main .cl-control{max-width:100%;height:auto;min-height:44px}
+  main .financial-value{overflow-wrap:anywhere}
+  header>div:nth-child(2){flex:1;justify-content:flex-end}
+  header>div:nth-child(2)>[role=status]{font-size:11px}
+  .cl-import .ci-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+@media (max-height: 880px) {
+  aside nav[aria-label="Main navigation"] {padding-block:8px}
+  aside nav[aria-label="Main navigation"] p {margin-block:8px 4px}
+  aside nav[aria-label="Main navigation"] a {height:clamp(34px, 4.6vh, 40px)}
+}
+
+
+
+/* Unified dark product design, scoped to the application shell. */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --background: #0a131b; --surface: #13232e; --sidebar: #0e1b25;
+  --surface-hover: #203541; --border: #30434f;
+  --text-primary: #e7f1f5; --text-secondary: #b9cbd6; --text-muted: #a3b5c1;
+  --primary: #82e6d6; --primary-soft: #193b3d;
+  --radius-sm: 8px; --radius-md: 14px; --radius-lg: 22px;
+}
+.cl-app-shell { background: radial-gradient(ellipse at 75% 0%, #19313c 0%, transparent 45%), var(--background); }
+.cl-app-shell > aside { background: linear-gradient(180deg,#12232e,#0d1822); }
+.cl-app-header { background: #101e28ed; backdrop-filter: blur(18px); }
+.cl-app-content { padding: clamp(16px, 3vw, 40px); }
+.cl-app-content h1 { font-size: clamp(1.65rem, 3vw, 2.65rem); line-height: 1.15; letter-spacing: -.045em; font-weight: 700; }
+.cl-app-content h2 { letter-spacing: -.025em; }
+.cl-app-content .surface { background: linear-gradient(145deg,#172832,#101e28); border-radius: 22px; box-shadow: 0 8px 24px #0002; }
+.cl-app-content .metric { border-radius: 22px; padding: clamp(16px,2vw,26px); }
+.cl-app-content .metric .financial-value { letter-spacing: -.04em; font-weight: 650; }
+.cl-app-shell aside nav a { border-radius: 12px; transition: background .18s, color .18s; }
+.cl-app-shell aside a[aria-current="page"] { box-shadow: inset 0 0 0 1px #82e6d633; }
+.cl-app-content button, .cl-app-content .cl-action, .cl-home-link { transition: background-color .18s, border-color .18s, color .18s; }
+.cl-app-content .cl-action, .cl-home-link { border-radius: 999px; }
+.cl-home-link { padding: 8px 14px; border: 1px solid var(--border); color: var(--primary); font-size: 13px; }
+.cl-home-link:hover { background: var(--primary-soft); }
+.cl-app-content .cl-control { border-radius: 12px; }
+.cl-app-content table { font-variant-numeric: tabular-nums; }
+.cl-app-content table th { color: var(--text-secondary); font-weight: 600; }
+.cl-app-content table td { border-bottom: 1px solid #30434f66; }
+.cl-app-content table tbody tr:hover { background: #203541; }
+.cl-app-content .cl-record-details { border-radius: 14px; }
+@media (max-width: 767px) { .cl-app-content .surface { border-radius: 16px; } }
+
+/* Warehouse filters share the dark dashboard palette. */
+.warehouse-picker { min-width:0; display:grid; gap:6px; }
+.warehouse-picker details { position:relative; }
+.warehouse-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; cursor:pointer; list-style:none; padding:10px 12px; }
+.warehouse-trigger::-webkit-details-marker { display:none; }
+.warehouse-popup { position:absolute; top:calc(100% + 6px); left:0; width:100%; min-width: min(250px, 100%); z-index:30; padding:10px; border:1px solid var(--border); border-radius:14px; background:#152630; box-shadow:0 14px 35px #0008; }
+.warehouse-popup input { width:100%; padding:8px; }
+.warehouse-options { max-height:240px; overflow:auto; display:grid; gap:3px; margin-top:8px; }
+.warehouse-popup button { padding:8px; border-radius:8px; text-align:left; color:inherit; cursor:pointer; }
+.warehouse-popup button:hover,.warehouse-popup button:focus-visible,.warehouse-popup button[aria-pressed=true] { background:#24434b; color:#82e6d6; }
+.warehouse-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; margin:8px 0; }
+.warehouse-calendar button { text-align:center; padding:6px 0; }
+.warehouse-calendar span { font-size:11px; color:var(--text-secondary); }

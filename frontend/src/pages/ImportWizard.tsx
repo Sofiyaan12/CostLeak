@@ -19,7 +19,7 @@ export type Report = {
     screening?:{title:string,eligible:boolean,count:number,examples:{row:number,group:string,observed:string,baseline:string}[]}[],
     undated?:boolean, rules:{title:string,reason:string}[], needs?:string[], included:number,
     excluded:Record<string,number>,other_codes:number,
-    totals:{code:string,rows:number,net:string,nonpositive:number,blank:number,
+    totals:{code:string,rows:number,undated_rows?:number,net:string,nonpositive:number,blank:number,
       dimensions?:Record<string,string[][]>,years?:string[][],products?:string[][],bands?:string[][],frequent?:string[][],vendors:string[][],months:string[][]}[]
   }
   rows:number, distinct:number, groups:number, extra:number,
@@ -282,17 +282,19 @@ export default function ImportWizard({busy,onBusy}:Props) {
         <strong>Open this dataset in Overview</strong>
         <p className="ci-muted">Replaces the current workspace for this tab. {!large && remaining===0?'Full analysis will validate the transaction mapping.':'Analysis includes quality checks and eligible summaries.'} Saved in this browser tab through refresh. Closing the review clears its records.</p>
       </div>
-      <div className="ci-grid">
+      <div className="ci-review-controls">
         {!(extra.currency || mapping.currency) && <label className="ci-field">Single currency (optional)
           <input className="cl-control px-3" placeholder="e.g. USD" maxLength={3} disabled={busy} value={unit}
             onChange={e=>setUnit(e.target.value.toUpperCase())}/></label>}
         <ImportSelect label="Date order" value={order} options={dateOptions} busy={busy} onChange={setOrder}/>
+        <div className="ci-actions">
         <button disabled={busy} onClick={()=>setReport(null)}>Back to columns</button>
         <button className="ci-primary" disabled={busy||!file||!!(unit&&!/^[A-Z]{3}$/.test(unit))} onClick={()=>{
           if(!file)return
           if(!large && remaining===0){void request('analyze',file);return}
           void request('profile',file,true)
         }}>{busy?'Analyzing…':'Analyze dataset →'}</button>
+        </div>
       </div>
       {unit&&!/^[A-Z]{3}$/.test(unit) && <p>Enter a three-letter code or leave it blank.</p>}
       {reviewKey!==settings && <p role="status">Results below use previous settings. Analyze dataset will recalculate before opening.</p>}

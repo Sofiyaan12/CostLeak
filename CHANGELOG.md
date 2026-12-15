@@ -1,3 +1,35 @@
+# CostLeak Changelog
+
+## 1.0.0
+
+### Added
+- Local-first welcome dashboard.
+- Unified financial intelligence workspaces.
+- Persistent financial warehouse.
+- Advanced financial filters.
+- Anomaly screening and spending forecasts.
+- Responsive dark-only dashboard.
+- Automated local security checks.
+- Release packaging integrity checks.
+- Chicago public payments case study.
+
+### Improved
+- Exact monetary arithmetic.
+- Financial reconciliation and reporting.
+- Evidence and investigation performance.
+- Frontend asset integrity.
+
+### Development validation
+- 658 Python regression tests passed.
+- 2 frontend precision tests passed.
+- 36 responsive layout checks passed.
+- 39 packaged browser route checks passed.
+- 24 local launcher security checks passed.
+- 5 negative packaging checks passed.
+- 1 million synthetic transactions analyzed in 74.14 seconds.
+
+---
+
 # 0.8.0rc1 — Release candidate
 
 - Adaptive undated summaries and independent screening.

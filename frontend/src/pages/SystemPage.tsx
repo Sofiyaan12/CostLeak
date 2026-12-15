@@ -4,6 +4,7 @@ import {
   Monitor,
 } from 'lucide-react'
 
+import Operations from './Operations'
 import { useHealth } from '../hooks/useAnalysis'
 
 export default function SystemPage() {
@@ -77,6 +78,9 @@ export default function SystemPage() {
             ['Application', health.data?.application],
             ['Version', health.data?.version],
             ['Python', health.data?.python_version],
+            ['Developer', 'Mohammed Sofiyaan'],
+            ['License', 'Apache 2.0'],
+            ['Distribution', 'Open source'],
             ...Object.entries(
               health.data?.dependencies ?? {},
             ),
@@ -103,6 +107,7 @@ export default function SystemPage() {
         )}
       </section>
 
+      <Operations />
       <footer className="text-xs text-[var(--text-muted)]">
         CostLeak · Local financial intelligence
       </footer>

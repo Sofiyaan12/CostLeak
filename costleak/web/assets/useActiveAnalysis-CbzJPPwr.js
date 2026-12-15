@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{Mt as t,St as n}from"./index-DGo5mfAI.js";var r=e(t(),1);function i(){let e=(0,r.useContext)(n);if(!e)throw Error(`useActiveAnalysis must be used inside AnalysisProvider`);return e}export{i as t};

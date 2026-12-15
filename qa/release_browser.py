@@ -26,6 +26,7 @@ ROUTES = {
     "/reports": "Reports",
     "/datasets": "Dataset management",
     "/warehouse": "Financial warehouse",
+    "/help": "Help & guidance",
     "/system": "System information",
     "/qa-missing-page": "Page not found",
 }
@@ -90,7 +91,7 @@ def service(name, wheel_python, evidence, source_python=None):
                     assert Path(path_check).is_relative_to(wheel_python.parent.resolve().parent), path_check
                     subprocess.run([exe, "-I", "-c", FIXTURE], cwd=folder, env=env, check=True)
                     processes.append(subprocess.Popen(
-                        [exe, "-I", "-c", code, "launch", "--no-browser"], cwd=folder, env=env,
+                        [exe, "-I", "-c", code, "launch", "--no-browser", "--root", folder], cwd=folder, env=env,
                         stdout=log, stderr=log, start_new_session=True,
                     ))
                 else:
@@ -208,7 +209,7 @@ def workspaces(browser, origin):
 
         # Preseeded synthetic fixture; real browser requests perform all checks below.
         nav.get_by_role("link", name="Warehouse", exact=True).click()
-        expect(page.get_by_role("heading", name="Exploratory ML and forecast")).to_be_visible()
+        expect(page.get_by_role("heading", name="Unusual payments and spending forecast")).to_be_visible()
         result = recorded_click(
             page, page.get_by_role("button", name="Validate active snapshot"), "/warehouse/validation/",
         )

@@ -383,33 +383,17 @@ class CostLeakEngine:
                 [],
             ).append(row["transaction_id"])
 
-        for row in result.redundancy_findings.iter_rows(
-            named=True
-        ):
-
-            first_id = row["series_id"]
-
-            second_id = row["series_id_b"]
-
-            first = series[first_id]
-
-            second = series[second_id]
-
-            first_key = json.dumps(
-                [
-                    first[key]
-                    for key in self.SERIES_KEYS
-                ],
-                separators=(",", ":"),
-            )
-
-            second_key = json.dumps(
-                [
-                    second[key]
-                    for key in self.SERIES_KEYS
-                ],
-                separators=(",", ":"),
-            )
+        # Each series participates in many pairs. Reuse immutable identifiers.
+        keys = {
+            sid: json.dumps([record[k] for k in self.SERIES_KEYS], separators=(",", ":"))
+            for sid, record in series.items()
+        }
+        for row in result.redundancy_findings.select(
+            "series_id", "series_id_b", "currency", "annualized_review_exposure",
+            "category", "department",
+        ).iter_rows(named=True):
+            first_id, second_id = row["series_id"], row["series_id_b"]
+            first_key, second_key = keys[first_id], keys[second_id]
 
             transactions = tuple(
                 sorted(

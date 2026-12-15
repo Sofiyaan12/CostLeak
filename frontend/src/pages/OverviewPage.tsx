@@ -44,8 +44,7 @@ export default function OverviewPage() {
           </h1>
 
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Monitor expenditure, financial exposure
-            and investigation activity.
+            Review spending, check estimated exposure and follow up on cases.
           </p>
         </div>
 
@@ -105,7 +104,7 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {analysis && <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
         <KPICard
           label="Total paid expenditure"
@@ -155,10 +154,10 @@ export default function OverviewPage() {
           icon={FolderOpen}
         />
 
-      </section>
+      </section>}
 
       {!analysis && (
-        <section className="surface flex flex-col items-center px-6 py-16 text-center">
+        <section className="surface welcome">
           <LayoutDashboard
             size={40}
             className="mb-5 text-[var(--primary)]"
@@ -169,9 +168,7 @@ export default function OverviewPage() {
           </h2>
 
           <p className="mt-3 max-w-md text-sm text-[var(--text-secondary)]">
-            Load a transaction dataset to identify
-            financial leakage and generate an
-            evidence-backed overview.
+            Upload a file or run the demo to see spending by supplier, compare prices and review unusual payments.
           </p>
 
           <Link
@@ -186,6 +183,10 @@ export default function OverviewPage() {
             Open datasets
             <ArrowRight size={17} />
           </Link>
+          <div className="mt-7 flex flex-wrap gap-5 text-sm font-medium">
+            <Link to="/warehouse">Browse saved datasets →</Link>
+            <Link to="/help">How it works →</Link>
+          </div>
         </section>
       )}
 
@@ -300,7 +301,7 @@ export default function OverviewPage() {
         </section>
       )}
 
-      <FinancialCharts />
+      {analysis && <FinancialCharts />}
 
       <footer className="text-xs text-[var(--text-muted)]">
         CostLeak · Estimated exposure requires human

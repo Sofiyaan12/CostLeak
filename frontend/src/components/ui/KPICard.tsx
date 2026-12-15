@@ -23,7 +23,7 @@ export function KPICard({
         : 'var(--text-primary)'
 
   return (
-    <article className="surface min-w-0 p-5">
+    <article className="surface metric min-w-0 p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm text-[var(--text-secondary)]">
           {label}

@@ -5,7 +5,7 @@ export function chartTheme(dark: boolean) {
     grid: dark ? '#334155' : '#e2e8f0',
     tooltip: dark ? '#1e293b' : '#ffffff',
     border: dark ? '#475569' : '#cbd5e1',
-    primary: dark ? '#38bdf8' : '#0284c7',
+    primary: dark ? '#63ddc7' : '#007c70',
     warning: dark ? '#fbbf24' : '#b45309',
     success: dark ? '#34d399' : '#047857',
   }

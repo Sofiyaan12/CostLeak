@@ -6,7 +6,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from hashlib import sha256
 from collections import Counter, defaultdict
-from decimal import Decimal
 import polars as pl
 from costleak.core.schema import TRANSACTION_SCHEMA
 
@@ -51,7 +50,10 @@ def save(frame, metadata):
     with TemporaryDirectory(dir=base) as tmp:
         stage = Path(tmp)/'snapshot'
         stage.mkdir(mode=0o700)
-        frame.write_parquet(stage/'data.parquet')
+        if isinstance(frame, pl.LazyFrame):
+            frame.sink_parquet(stage/'data.parquet', row_group_size=65536, engine='streaming')
+        else:
+            frame.write_parquet(stage/'data.parquet')
         payload = json.dumps(metadata, sort_keys=True, ensure_ascii=False)
         digest = sha256(payload.encode())
         with (stage/'data.parquet').open('rb') as f:
@@ -89,9 +91,9 @@ def merge(keys):
         info = metadata(key)
         if info.get('parents'):
             raise ValueError('Merge original snapshots only')
-        frames.append(pl.read_parquet(folder/'data.parquet'))
+        frames.append(pl.scan_parquet(folder/'data.parquet'))
     combined = pl.concat(frames)
-    return save(combined, {'name':'Combined dataset','parents':keys,'rows':combined.height})
+    return save(combined, {'name':'Combined dataset','parents':keys,'rows':combined.select(pl.len()).collect().item()})
 
 
 def drift(left,right):
@@ -112,6 +114,7 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
     # Python integer cents avoid overflow in aggregate decimal sums.
     totals,counts,months = Counter(),Counter(),defaultdict(Counter)
     import pyarrow.parquet as pq
+    undated=Counter()
     excluded=0
     row_count=0
     for batch in pq.ParquetFile(verified_location(key)/'data.parquet').iter_batches(batch_size=8192, columns=['currency','total_amount','payment_date','supplier_name','department']):
@@ -128,8 +131,9 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
                 continue
             cents=int(amount*100)
             totals[cur]+=cents; counts[cur]+=1
+            if not day: undated[cur]+=1
             if day: months[cur][day.isoformat()[:7]]+=cents
-    def money(n): return format(Decimal(n)/100,'.2f')
+    def money(n): return ('-' if n<0 else '')+f'{abs(n)//100}.{abs(n)%100:02}'
     result=[]
     for cur in sorted(totals):
         periods=months[cur]
@@ -139,7 +143,7 @@ def analytics(key, currency=None, supplier=None, department=None, start=None, en
             prior=f'{y-1 if m==1 else y:04d}-{12 if m==1 else m-1:02d}'
             year=f'{y-1:04d}-{m:02d}'
             comparisons.append({'month':month,'net':money(n),'mom_delta':money(n-periods[prior]) if prior in periods else None,'yoy_delta':money(n-periods[year]) if year in periods else None})
-        result.append({'currency':cur,'net':money(totals[cur]),'rows':counts[cur],'months':comparisons})
+        result.append({'currency':cur,'net':money(totals[cur]),'rows':counts[cur],'undated':undated[cur],'months':comparisons})
     return {'rows':row_count,'excluded':excluded,'totals':result}
 
 

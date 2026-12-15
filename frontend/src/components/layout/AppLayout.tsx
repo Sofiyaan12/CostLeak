@@ -30,7 +30,8 @@ export function AppLayout() {
   }, [collapsed])
 
   return (
-    <div className="flex min-h-screen">
+    <div className="cl-app-shell flex min-h-screen">
+      <a className="skip-link" href="#content">Skip to content</a>
       <Sidebar
         collapsed={collapsed}
         onToggle={() => setCollapsed((value) => !value)}
@@ -39,7 +40,7 @@ export function AppLayout() {
       <div className="min-w-0 flex-1">
         <Header />
 
-        <main className="mx-auto max-w-400 p-4 md:p-6">
+        <main id="content" tabIndex={-1} className="cl-app-content mx-auto max-w-400 p-4 md:p-6">
           <Outlet />
         </main>
       </div>

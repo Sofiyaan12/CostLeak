@@ -4,7 +4,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react'
 
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { navigation } from './navigation'
 
 interface SidebarProps {
@@ -27,9 +27,9 @@ export function Sidebar({
         ${collapsed ? 'w-18' : 'w-64'}
       `}
     >
-      <div className="flex h-16 items-center gap-3 px-5">
+      <Link to="/welcome" aria-label="CostLeak welcome page" title="Return to welcome page" className="flex h-16 items-center gap-3 px-5 no-underline transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
         <ShieldCheck
-          size={28}
+          size={30}
           className="shrink-0 text-[var(--primary)]"
         />
 
@@ -44,7 +44,7 @@ export function Sidebar({
             </p>
           </div>
         )}
-      </div>
+      </Link>
 
       <nav
         aria-label="Main navigation"
@@ -52,12 +52,16 @@ export function Sidebar({
       >
         {!collapsed && (
           <p className="mb-3 px-3 text-[10px] font-semibold tracking-widest text-[var(--text-muted)]">
-            WORKSPACE
+            ANALYSIS
           </p>
         )}
 
         <div className="space-y-1">
           {navigation.map((item) => (
+            <div key={item.path}>
+            {!collapsed && ['/investigations','/datasets','/system'].includes(item.path) && <p className="mt-5 mb-2 px-3 text-[10px] font-semibold tracking-widest text-[var(--text-muted)]">
+              {item.path==='/investigations'?'REVIEW':item.path==='/datasets'?'DATA':'PREFERENCES'}
+            </p>}
             <NavLink
               key={item.path}
               to={item.path}
@@ -65,7 +69,7 @@ export function Sidebar({
               title={item.label}
               aria-label={item.label}
               className={({ isActive }) => `
-                flex min-h-11 items-center gap-3
+                flex min-h-10 items-center gap-3
                 rounded-lg px-3 text-sm font-medium
                 ${collapsed ? 'justify-center' : ''}
                 ${isActive
@@ -82,7 +86,7 @@ export function Sidebar({
               {!collapsed && (
                 <span>{item.label}</span>
               )}
-            </NavLink>
+            </NavLink></div>
           ))}
         </div>
       </nav>

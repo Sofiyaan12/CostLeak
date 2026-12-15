@@ -307,48 +307,7 @@ class RecurringExpenseDetector:
             .str.starts_with("Subscription - ")
         )
 
-        pairs = comparable.join(
-
-            comparable,
-
-            on=self.REDUNDANCY_COLUMNS,
-
-            how="inner",
-
-            suffix="_b",
-
-        )
-
-        # Avoid self-comparisons and mirrored pairs.
-        # Require different suppliers and products.
-        pairs = pairs.filter(
-
-            (
-                pl.col("series_id")
-                < pl.col("series_id_b")
-            )
-
-            & (
-                pl.col("supplier_id")
-                != pl.col("supplier_id_b")
-            )
-
-            & (
-                pl.col("product_id")
-                != pl.col("product_id_b")
-            )
-
-            & (
-                pl.col("first_payment_date")
-                <= pl.col("last_payment_date_b")
-            )
-
-            & (
-                pl.col("first_payment_date_b")
-                <= pl.col("last_payment_date")
-            )
-
-        )
+        pairs = self._overlaps(comparable)
 
         pairs = pairs.with_columns(
 
@@ -476,4 +435,29 @@ class RecurringExpenseDetector:
                 )
             ),
 
+        )
+
+    def _overlaps(self, frame: pl.DataFrame) -> pl.DataFrame:
+        """Bound the transient join by slicing left rows. Retain every eligible pair."""
+        by = self.REDUNDANCY_COLUMNS
+        index = frame.select(*by, "series_id", "supplier_id", "product_id",
+                             "first_payment_date", "last_payment_date").with_row_index("_pos")
+        largest = index.group_by(by).len()["len"].max() or 1
+        batch = max(1, 262144 // largest)
+
+        def matches(left):
+            return (left.join(index, on=by, how="inner", suffix="_b")
+                    .filter(
+                        (pl.col("series_id") < pl.col("series_id_b"))
+                        & (pl.col("supplier_id") != pl.col("supplier_id_b"))
+                        & (pl.col("product_id") != pl.col("product_id_b"))
+                        & (pl.col("first_payment_date") <= pl.col("last_payment_date_b"))
+                        & (pl.col("first_payment_date_b") <= pl.col("last_payment_date"))
+                    ).select("_pos", "_pos_b"))
+
+        ids = (matches(index) if index.height <= batch else
+               pl.concat([matches(part) for part in index.iter_slices(batch)]))
+        right = frame.drop(by)
+        return frame[ids["_pos"]].hstack(
+            right[ids["_pos_b"]].rename({c: c + "_b" for c in right.columns})
         )

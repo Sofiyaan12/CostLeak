@@ -1,6 +1,6 @@
 import {switchSnapshot} from './session'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import {
   Database,
@@ -60,7 +60,8 @@ export default function DatasetsPage() {
         </h1>
 
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Load transaction data and initiate financial analysis.
+          Choose a CSV, Excel or Parquet file. Check the column matches before analysis.{' '}
+          <Link className="underline text-[var(--primary)]" to="/help">Import guide</Link>
         </p>
       </section>
 

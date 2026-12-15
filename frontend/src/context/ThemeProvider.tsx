@@ -1,58 +1,13 @@
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-} from 'react'
-
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { ThemeContext } from './themeContext'
-import type { Theme } from './themeContext'
 
-const STORAGE_KEY = 'costleak-theme'
+const value = { theme: 'dark' as const }
 
-function getInitialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-
-    return saved === 'light' ? 'light' : 'dark'
-  } catch {
-    return 'dark'
-  }
-}
-
-export function ThemeProvider({
-  children,
-}: {
-  children: ReactNode
-}) {
-  const [theme, setTheme] =
-    useState<Theme>(getInitialTheme)
-
+export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-
-    try {
-      localStorage.setItem(STORAGE_KEY, theme)
-    } catch {
-      // Theme remains usable without local storage.
-    }
-  }, [theme])
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) =>
-      current === 'dark' ? 'light' : 'dark',
-    )
+    document.documentElement.dataset.theme = 'dark'
+    try { localStorage.removeItem('costleak-theme') } catch { /* Storage optional. */ }
   }, [])
-
-  const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme }),
-    [theme, toggleTheme],
-  )
-
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

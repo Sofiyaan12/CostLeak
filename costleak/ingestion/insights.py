@@ -18,7 +18,7 @@ def display(cents):
     return ("-" if cents < 0 else "") + f"{abs(cents)//100:,}.{abs(cents)%100:02}"
 
 
-def summarize(frame, fields, code, order, mapping, required, large):
+def summarize(frame, fields, code, order, mapping, required, large, *, keep_null_dates=False):
     columns = frame.columns
     if not isinstance(mapping, dict) or any(k not in required or not isinstance(v,str)
             or (v and v not in columns) for k,v in mapping.items()):
@@ -57,6 +57,7 @@ def summarize(frame, fields, code, order, mapping, required, large):
     dimension_indices = {k: columns.index(mapping[k]) for k in dimensions if mapping.get(k)}
     yearly = defaultdict(Counter)
     blank = Counter()
+    undated_rows = Counter()
 
     @lru_cache(maxsize=4096)
     def month_of(text):
@@ -70,6 +71,8 @@ def summarize(frame, fields, code, order, mapping, required, large):
     for row in frame.iter_rows():
         d = row[idx["date"]] if "date" in idx else None
         month = (d.isoformat()[:7] if isinstance(d,date) else month_of(str(d).strip())) if "date" in idx else None
+        if keep_null_dates and d is None:
+            month = None
         if month in ("Year only","Unresolved date"):
             excluded[month]+=1
             continue
@@ -97,6 +100,8 @@ def summarize(frame, fields, code, order, mapping, required, large):
                 dimensions[key][cur][label] += cents
         if month is not None:
             yearly[cur][month[:4]] += cents
+        if month is None:
+            undated_rows[cur]+=1
         totals[cur]+=cents
         counts[cur]+=1
         nonpositive[cur]+=int(cents<=0)
@@ -116,7 +121,7 @@ def summarize(frame, fields, code, order, mapping, required, large):
                 blank[cur]+=1
     result.update(undated="date" not in idx, included=sum(counts.values()),excluded=dict(excluded),other_codes=max(0,len(counts)-20))
     for cur,_ in counts.most_common(20):
-        result["totals"].append(dict(code=cur,rows=counts[cur],net=display(totals[cur]),
+        result["totals"].append(dict(code=cur,rows=counts[cur],undated_rows=undated_rows[cur],net=display(totals[cur]),
             nonpositive=nonpositive[cur],blank=blank[cur],
             dimensions={key:[[k[:160],display(v)] for k,v in groups[cur].most_common(10)] for key,groups in dimensions.items()},
             years=[[k,display(v)] for k,v in sorted(yearly[cur].items())],

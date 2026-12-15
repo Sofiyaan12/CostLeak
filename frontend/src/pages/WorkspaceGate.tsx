@@ -58,10 +58,8 @@ function Workspace({item,path}:{item:Snapshot,path:string}){
     const option={animation:false,aria:{enabled:true},tooltip:{trigger:'axis',renderMode:'richText',confine:true},grid:{containLabel:true,left:12,right:20,top:15,bottom:15},xAxis:trend?{type:'category',data:rows.map(r=>r[0])}:{type:'value',axisLabel:{color:'#94a3b8'}},yAxis:trend?{type:'value'}:{type:'category',inverse:true,data:rows.map(r=>r[0]),axisLabel:{color:'#94a3b8',width:150,overflow:'truncate'}},series:[{type:trend?'line':'bar',data:rows.map(r=>Number(r[1].replaceAll(',',''))),itemStyle:{color:'#38bdf8'}}]}
     return <section className={card}><h2 className="font-semibold">{title} · {x?.code}</h2>
       {rows.length>0?<ReactEChartsCore echarts={echarts} option={pie?{aria:{enabled:true},tooltip:{trigger:"item",renderMode:"richText"},series:[{type:"pie",radius:["35%","65%"],data:rows.map((r,i)=>({name:r[0],value:values[i]})).filter(r=>r.value>0),label:{color:"#94a3b8"}}]}:option} style={{height:Math.max(180,Math.min(320,rows.length*26))}}/>:<p className={hint}>No eligible values for this chart.</p>}
-      <details><summary>Exact source totals</summary>{rows.map(([label,value],i)=><div key={i} className="space-y-1">
-        <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="break-all">{label}</span><strong className="tabular-nums">{value}</strong></div>
-
-      </div>)}</details></section>
+      <p className={hint}>{trend ? 'Each point shows the total for one period. The line connects consecutive displayed periods.' : 'Compare the displayed groups using the chart and exact values below.'} Chart positions are approximate; the table preserves exact values.</p>
+      <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left p-2">{trend?'Period':'Group'}</th><th className="text-right p-2">Exact value</th></tr></thead><tbody>{rows.map(([label,value],i)=><tr key={i} className="border-t border-[var(--border)]"><td className="p-2 break-words">{label}</td><td className="p-2 text-right tabular-nums">{value}</td></tr>)}</tbody></table></div></section>
   }
   return <div className="space-y-5">
     <div className="flex flex-wrap justify-between gap-3 items-center">
@@ -75,7 +73,8 @@ function Workspace({item,path}:{item:Snapshot,path:string}){
     <p className={hint}>{r.warehouse_id?'Canonical snapshot review: repeated rows refer to normalized records, not necessarily identical source records. ':''}Stored in this tab through refresh. Export before closing or switching. Repeated records require investigation. No verified losses or recoveries.</p>
     {home && <>
       {metrics({'Rows reviewed':r.rows,'Distinct rows':r.distinct,'Repeated groups':r.groups,'Extra copies':r.extra,'Marked groups':queue.length,'Decisions recorded':Object.keys(item.decisions).length})}
-      {x && metrics({['Net amount · '+x.code]:x.net,[stats?.undated?'Undated rows in currency':'Dated rows in currency']:x.rows,'Zero or negative':x.nonpositive})}
+      {x && metrics({['Net amount · '+x.code]:x.net,'Rows in currency':x.rows,'Zero or negative':x.nonpositive})}
+      {!!x?.undated_rows && <p className={hint}>{x.undated_rows.toLocaleString()} {x.code} rows without dates are included in totals and excluded from time trends.</p>}
       {r.canonical && <section className={card}><h2 className="font-semibold">Canonical schema coverage</h2><p>{Object.keys(r.canonical.mapped).length} mapped source fields · {r.canonical.missing.length} unavailable fields</p><details><summary>Field quality and source mapping</summary>{Object.entries(r.canonical.nulls).map(([field,n])=><div key={field} className="flex flex-wrap justify-between gap-2 text-sm"><span>{field.replaceAll('_',' ')} · {r.canonical?.mapped[field]??'No source column'}</span><span>{n} null · {r.canonical?.invalid[field]??'unknown'} invalid</span></div>)}</details></section>}
       <section className={card}><h2 className="font-semibold">Coverage</h2>
         <p className={hint}>Date order · {item.order} · Source amounts include repeats, credits and all statuses. No currency conversion.</p>

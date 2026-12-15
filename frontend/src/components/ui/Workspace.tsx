@@ -307,10 +307,17 @@ export function DataTable<T>({
   )
 }
 
+function readableLabel(key: string) {
+  const words = key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+function ReadableValue({ value }: { value: unknown }) {
+  if (value == null) return <span>Not available</span>
+  if (typeof value === 'boolean') return <span>{value ? 'Yes' : 'No'}</span>
+  if (Array.isArray(value)) return value.length ? <ol className="list-decimal pl-5 space-y-2">{value.map((v,i)=><li key={i}><ReadableValue value={v}/></li>)}</ol> : <span>None</span>
+  if (typeof value === 'object') return <dl className="space-y-2">{Object.entries(value).map(([k,v])=><div key={k} className="grid gap-1 sm:grid-cols-[minmax(110px,1fr)_2fr] border-b border-[var(--border)] py-2"><dt className="font-medium">{readableLabel(k)}</dt><dd className="min-w-0 break-words"><ReadableValue value={v}/></dd></div>)}</dl>
+  return <span className="break-all tabular-nums">{String(value)}</span>
+}
 export function RecordDetails({ record }: { record: unknown }) {
-  return (
-    <pre className="cl-record-details">
-      {JSON.stringify(record, null, 2)}
-    </pre>
-  )
+  return <section className="p-4 text-sm space-y-2"><h3 className="font-semibold">Record details</h3><ReadableValue value={record}/></section>
 }

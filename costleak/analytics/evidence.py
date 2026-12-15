@@ -317,11 +317,25 @@ class EvidenceRegistry:
 
         series_keys = {sid: series_key(row) for sid, row in subscriptions.items()}
         pairs = recurring.redundancy_findings
-        recurring_pairs = {
-            tuple(sorted((series_keys[a], series_keys[b]))): i
-            for i, (a, b) in enumerate(pairs.select(
-                "series_id", "series_id_b").iter_rows())
-        } if pairs.height else {}
+        recurring = {}
+        for finding in analysis.findings:
+            if finding.rule_id.value == "CL-004":
+                key = tuple(sorted(map(normalize_key, finding.entity_ids)))
+                if key in recurring:
+                    raise ValueError("Duplicate recurring evidence key.")
+                recurring[key] = finding
+
+        def ordered_evidence():
+            # Sequential Polars reads avoid a random row lookup per pair.
+            for f in analysis.findings:
+                if f.rule_id.value != "CL-004":
+                    yield f, None
+            for pair in pairs.iter_rows(named=True):
+                key = tuple(sorted((series_keys[pair["series_id"]], series_keys[pair["series_id_b"]])))
+                yield recurring.pop(key), pair
+            if recurring:
+                raise ValueError("Missing recurring evidence.")
+
         reconciled_rows = {}
 
         for row in reconciliation.exposures:
@@ -354,33 +368,18 @@ class EvidenceRegistry:
         source_bytes = {tid: s + b',' for tid,s in source_last.items()}
         records = []
 
-        for finding in analysis.findings:
+        for finding, pair in ordered_evidence():
 
             if finding.dataset_id != analysis.dataset_id:
                 raise ValueError("Finding dataset mismatch.")
 
             rule = finding.rule_id.value
 
-            snapshots = [
-                source_rows[transaction_id]
-                for transaction_id in sorted(
-                    finding.transaction_ids
-                )
-            ]
-
-            if any(
-                row["currency"] != finding.currency
-                for row in snapshots
-            ):
-                raise ValueError(
-                    "Evidence currency mismatch."
-                )
-
+            tids = sorted(finding.transaction_ids)
+            if any(source_rows[t]["currency"] != finding.currency for t in tids):
+                raise ValueError("Evidence currency mismatch.")
 
             if rule == "CL-004":
-                key = tuple(sorted(map(normalize_key, finding.entity_ids)))
-                pair = pairs.row(recurring_pairs[key], named=True)
-                tids = sorted(finding.transaction_ids)
                 parts = (
                     b'{"detector_evidence":{"redundancy":', canonical_json(pair).encode(),
                     b',"subscriptions":[', sub_bytes[pair["series_id"]],
@@ -406,7 +405,7 @@ class EvidenceRegistry:
 
         # Release construction-only indexes before the verification pass.
         del source_rows, source_json, sub_bytes, subscriptions, source_bytes, source_last
-        del recurring_pairs, detector_rows, reconciled_rows, required_ids, historical_ids
+        del recurring, detector_rows, reconciled_rows, required_ids, historical_ids
 
         result = EvidenceRegistryResult(
             dataset_id=analysis.dataset_id,

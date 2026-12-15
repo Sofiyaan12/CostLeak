@@ -122,7 +122,7 @@ export function ExposureChart({
         type: 'category',
         inverse: true,
 
-        data: rows.map((row) => row.entity_name),
+        data: rows.map((row, i) => (i + 1) + ". " + row.entity_name),
 
         axisLabel: {
           color: colors.text,
@@ -184,18 +184,18 @@ export function ExposureChart({
             }}
           />
 
-          <details className="mt-3 text-sm">
+          <details open className="mt-3 text-sm">
             <summary className="cursor-pointer text-[var(--primary)]">
-              View exact financial values
+              Names and exact amounts
             </summary>
 
             <div className="mt-3 space-y-3">
-              {rows.map((row) => (
+              {rows.map((row, i) => (
                 <div
                   key={row.entity_id}
                   className="flex flex-wrap justify-between gap-2"
                 >
-                  <span>{row.entity_name}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{i + 1}. {row.entity_name}</span>
 
                   <span className="financial-value">
                     {displayMoney(
